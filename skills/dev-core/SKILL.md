@@ -1,69 +1,49 @@
 ---
 name: dev-core
-description: "Ky luat ky thuat code dung chung cho MOI loai du an (Web, Mobile, Bot, AI/ML, OCR, CLI, Script): trien khai tinh nang (feature-build), kiem thu tu dong + video bang chung (test-code), debug 4 buoc tan goc (fast-fix), tai cau truc an toan (refactor) va quan ly Git/Commit/PR chan lo secret (git-flow). Tu dong kich hoat khi nguoi dung yeu cau code tinh nang, viet/chay test, sua bug, debug, refactor hoac commit/push/tao PR tren bat ky codebase nao."
+description: "Ky luat code, kiem thu + video bang chung, debug 4 buoc, refactor an toan va git-flow (100% Polyglot, doc lap moi AI/IDE). Dung khi code tinh nang (feature-build), viet/chay test (test-code), sua bug (fast-fix), refactor hoac commit/PR. Khong dung de lap dac ta nghiep vu lon (ooad-sdlc) hay thiet ke pipeline AI/eval (ai-eval-lab)."
 ---
 
-# /dev-core — Kỷ Luật Code, Kiểm Thử & Kỹ Thuật Dùng Chung (Mọi Dự Án)
+# /dev-core — Kỷ Luật Code Kiến Trúc Sạch, Kiểm Thử & Kỹ Thuật Thực Chiến
 
-Bộ kỷ luật lập trình thuần túy (100% Polyglot), chạy độc lập cho **mọi quy mô và ngôn ngữ** (Script 50 dòng, Web nhỏ `quick-ship`, AI/OCR/Auto Trade `ai-eval-lab`, hay hệ thống lớn `ooad-sdlc`).
+Skill lập trình **100% độc lập & Polyglot** (chạy trọn vẹn trên mọi AI/IDE mà không buộc phải cài bộ skill khác), áp dụng cho mọi quy mô dự án (Script, Web App, Mobile, API, Bot/AI, Hệ thống lớn).
 
-> **Nguyên tắc Progressive Disclosure:** Chỉ nạp đúng file `references/<subcommand>.md` khớp tác vụ hiện tại (riêng `feature-build`, `fast-fix`, `refactor` được phép gọi nối tiếp `references/test-code.md` ở bước kiểm chứng).
+> **Progressive Disclosure:** Chỉ đọc duy nhất **1 file `references/<subcommand>.md`** khớp tác vụ hiện tại *(riêng `feature-build`, `fast-fix`, `refactor` kết thúc bằng nạp `references/test-code.md` để kiểm chứng)*.
 
-## Lệnh & Định tuyến Nhanh (5 Subcommands)
+## 1. Định tuyến 5 Subcommands
 
-| Lệnh | File tham chiếu | Khi nào kích hoạt | Độ tự do (Degrees of Freedom) |
-|---|---|---|---|
-| `/dev-core feature-build` | [references/feature-build.md](references/feature-build.md) | Triển khai 1 tính năng / task `W#-Tn` / lát cắt mới — tự thích ứng theo spec, kết thúc bằng gọi `test-code` | Vừa (bám spec + `ponytail` + `test-code`) |
-| `/dev-core test-code` | [references/test-code.md](references/test-code.md) | Viết & chạy Unit/Integration/Playwright/Chrome test, Shift-Left Security Smoke Check & **Smart Video Evidence** | Chặt (0 skip test, báo cáo Pass/Fail thật) |
-| `/dev-core fast-fix` | [references/fast-fix.md](references/fast-fix.md) | Debug lỗi, crash, test fail — kỷ luật **4 bước tìm Root Cause** + gọi `test-code` & xuất video chứng minh | Chặt (tái hiện → root cause → diff tối thiểu → `test-code` + video) |
-| `/dev-core refactor` | [references/refactor.md](references/refactor.md) | Dọn code smell, tách hàm/module — **Zero-Behavior-Change** + gọi `test-code` & xuất video chứng minh | Chặt (Characterization Test → refactor → `test-code` + video) |
-| `/dev-core git-flow` | [references/git-flow.md](references/git-flow.md) | Tạo nhánh GitHub Flow, quét chặn lộ secret/video nặng, đề xuất **3 Conventional Commits (EN)** & PR checklist | Chặt (chặn tuyệt đối commit secret/file rác) |
+| Lệnh | File tham chiếu | Mục tiêu chính |
+|---|---|---|
+| `/dev-core feature-build` | [references/feature-build.md](references/feature-build.md) | Lập **Mini Code Blueprint** → triển khai lát cắt dọc sạch → `Self-Review` → `test-code` + Video UI |
+| `/dev-core test-code` | [references/test-code.md](references/test-code.md) | Pure Core Unit + Integration + Shift-Left Security Smoke + **Video Evidence bắt buộc cho UI** |
+| `/dev-core fast-fix` | [references/fast-fix.md](references/fast-fix.md) | Debug 4 bước tìm **Root Cause** (tái hiện → truy vết → diff tối thiểu → `test-code` + Video UI) |
+| `/dev-core refactor` | [references/refactor.md](references/refactor.md) | Dọn code smell / phá God-file **Zero-Behavior-Change** (Safety Net → refactor → `test-code` + Video UI) |
+| `/dev-core git-flow` | [references/git-flow.md](references/git-flow.md) | GitHub Flow gọn, chặn lộ secret/file rác, 3 Conventional Commits (EN) & PR checklist |
 
-## Cách Phối hợp với Các Skill Dự án
+## 2. 5 Nguyên Tắc Kiến Trúc Code Chuẩn (Áp Dụng Mọi Subcommand)
 
-```text
-[ooad-sdlc]     Pha 0–5 (Spec/Plan + Test/Sec Tags) ──► /dev-core (feature-build/fast-fix/refactor -> test-code + Video) ──► Pha 7 (Rollup + Video Plan + security-hunt) ──► Pha 8
-[quick-ship]    Discuss → MINI_SPEC                 ──► /dev-core (feature-build / fast-fix / test-code / git-flow)      ──► Verify → Ship
-[ai-eval-lab]   PIPELINE_SPEC                       ──► /dev-core (feature-build / test-code / fast-fix / refactor)      ──► eval-loop (Metrics Gate)
-[security-hunt] Shift-Left Security                 ──► Gọi smoke check cục bộ từ test-code khi task chạm Auth/Tiền/Kho/Upload/LLM
-[Script/Nhỏ]    Không cần spec                      ──► /dev-core trực tiếp (ponytail + graphify-first)
-```
+1. **Vertical Slice (Lát cắt dọc):** Gom logic, state, contract và test theo **từng tính năng/module** thay vì rải đều 6 thư mục ngang hoặc đổ dồn vào 1 file tổng hợp (`app.js`, `utils.js`, `manager.py`). *(Ngưỡng gọn: script/tác vụ nhỏ ≤ 150–200 dòng ít logic thì giữ gọn 1–2 file với hàm pure tách lên đầu; chỉ tách thư mục `core/adapters/ui` khi có logic phi tầm thường hoặc ≥ 2 màn / > 200 dòng.)*
+2. **Functional Core / Imperative Shell:** Tách lõi nghiệp vụ thuần túy (tính tiền, chuyển trạng thái, xếp lịch, parser — **0 DB, 0 HTTP, 0 DOM, 0 clock trực tiếp**) khỏi lớp vỏ I/O (Controller, Repository, UI, External Adapter) → unit test chạy trong mili-giây, sửa cực an toàn.
+3. **OOAD Lite (5–10 dòng trước khi code):** Trước khi cài đặt logic phi tầm thường, khóa nhanh **(a) Entities & Value Objects**, **(b) State Transitions hợp lệ** (*Make Illegal States Unrepresentable* bằng enum/union/typed state), và **(c) Invariants** (bất biến không bao giờ được phá vỡ) + *Parse, Don't Validate* ở tầng biên.
+4. **Low-Context File Discipline (Code để AI đọc ít token vẫn hiểu sâu):**
+   - **Trần mềm ≤ 250–300 dòng/file** (CSS/JS/TS/Python/Go/PS1...). Vượt ngưỡng phải tách theo trách nhiệm rõ ràng — **cấm tuyệt đối God-file 500–1,000 dòng và file rác `utils`/`helpers` ôm đồm**.
+   - Đặt **Public Types / Contracts / Exports** lên đầu file (hoặc `contracts/`) để lần sau chỉ cần đọc ~30 dòng đầu là gọi chuẩn 100%.
+5. **Independent Self-Review Diff Pass:** Trước khi sang `test-code`, tự soi lại `git diff` qua 4 câu hỏi: *(1) Đúng ranh giới Core vs Shell chưa? (2) Có vỡ caller hoặc quên edge-case/invariant nào không? (3) Có thừa abstraction hay vượt 300 dòng/file không? (4) Có lọt secret/debug log không?*
 
-## Quy tắc Cốt lõi (Bắt buộc mọi subcommand)
+## 3. Độc Lập Lõi & Soft Composable Hooks (Không Ràng Buộc Cứng)
 
-1. **Đọc đúng file reference tương ứng** theo bảng trên trước khi hành động.
-2. **Làm rõ yêu cầu & Tra cứu Web qua skill `deep-clarify` (chế độ `light`):**
-   - Nếu task đã có spec chi tiết (`Plan_WeekN`, `Solo_Plan`, `MINI_SPEC`, `PIPELINE_SPEC`) hoặc là lỗi rõ ràng → thực thi ngay.
-   - Nếu yêu cầu còn thiếu quyết định quan trọng (thư viện ngoài spec, AI/LLM provider, hành vi biên, phạm vi sửa lớn) hoặc gặp lỗi/API phiên bản mới/dịch vụ thứ 3 → **gọi skill `deep-clarify` (chế độ `light`)** để `search_web` có mục tiêu và hỏi bằng `ask_question` tới khi hết điểm mù, **tuyệt đối không tự áp đặt** (như tự chọn OpenAI hay cài package lạ).
-3. **Định vị code tiết kiệm token (`graphify-first.md`):**
-   - Sửa nhỏ / đã biết tên hàm, file → dùng `rg -n` hoặc `Select-String`, chỉ đọc 50–150 dòng quanh vùng sửa.
-   - Dò luồng xuyên nhiều module → kiểm tra `graphify-out/` (`graphify query "<câu hỏi>" --budget 1500` hoặc `GRAPH_REPORT.md`, **cấm đọc `graph.json`**).
-   - Chỉ chạy `graphify update .` khi thêm/xóa file hoặc đổi cấu trúc/chữ ký công khai.
-4. **Code tối giản & an toàn (`ponytail.md` + `security-standards.md`):**
-   - Tái sử dụng helper/component sẵn có; không đẻ abstraction/wrapper thừa; comment tiếng Việt giải thích *tại sao* ở đoạn logic phức tạp.
-   - Không bao giờ hardcode API Key/secret; validate dữ liệu tại tầng biên; mọi lời gọi API ngoài phải có `timeout` rõ ràng.
-5. **Cổng duyệt thông minh (Smart Gate):**
-   - `fast-fix`, `test-code`, sửa nhỏ, hoặc task đã có spec rõ → làm thẳng luôn.
-   - `refactor` vừa/lớn (≥ 2 file hoặc đổi chữ ký công khai) hoặc `feature-build` đụng ≥ 2 module / đổi DB schema → trình bày **Micro-Plan 5–8 dòng** chờ duyệt trước khi sửa.
-6. **Kiểm chứng bắt buộc qua `test-code` + Smart Video Evidence:**
-   - Mọi lượt `feature-build`, `fast-fix`, `refactor` kết thúc bằng chạy quy trình `references/test-code.md`:
-     - **Task có UI / Fullstack Web:** Chạy test tự động (Playwright / Chrome DevTools MCP) + **xuất video bằng chứng** vào `tests/evidence/videos/<feature|fix|refactor>/`.
-     - **Task thuần BE / API / CLI:** Chạy automated test + xuất log/report vào `tests/evidence/reports/`.
-   - Không in nguyên file code vào chat — chỉ trả tóm tắt + diff ngắn kèm link file/video và **1–2 dòng cuối nêu rõ phần đã bỏ qua / rủi ro cần lưu ý**.
+Skill này tự đủ 100% quy trình khi chạy độc lập. Nếu môi trường đang có sẵn các skill/tool sau, phối hợp nhẹ theo kiểu **Soft Hook** *(tối đa nạp thêm 1–2 skill/lượt, không chain-load dây chuyền)*:
+- **Làm rõ điểm mờ / Tra cứu công nghệ mới:** Nếu có skill `deep-clarify` thì gọi chế độ `light`; nếu không có → tự `search_web` và hỏi người dùng tới khi 0 giả định ngầm (cấm tự áp đặt AI provider, DB, hay thư viện lạ).
+- **Định vị code ít token:** Nếu repo có đồ thị AST (`graphify-out/`) thì dùng `graphify query`/`affected`; nếu không có → dùng `rg`/`git grep`/`Select-String` và chỉ đọc `<= 150 dòng` quanh điểm khớp.
+- **Nhận bàn giao Ngày 2+ từ `quick-ship`:** Khi app `quick-ship` đã dựng xong MVP và cần thêm tính năng/sửa/refactor về sau → đi thẳng `/dev-core` (`feature-build` tự đọc `docs/MINI_SPEC.md`, `fast-fix`, `refactor`) thay vì chạy lại `quick-ship`.
+- **UI thẩm mỹ:** Nếu dựng màn hình mới và môi trường có `frontend-design` hoặc `quick-ship` (`ui-studio`) thì tham chiếu nhanh Design Tokens; nếu không có → áp dụng 4 trạng thái UI (`Loading`/`Empty`/`Error`/`Success`) + tách CSS Tokens/Component sạch.
+- **Bảo mật chuyên sâu:** Tự chạy Security Smoke Check (IDOR/RBAC/Mass Assignment) trong `test-code`; chỉ gọi thêm `security-hunt` khi chạm bề mặt phức tạp (OAuth, SSRF, GraphQL, LLM/RAG, Race Condition nâng cao).
 
-## Anti-Patterns (Cấm tuyệt đối)
+## 4. Anti-Patterns & Quality Gate
 
-- **Tự ý chọn dịch vụ/thư viện ngoài spec** (như tự áp đặt OpenAI, Redis, SDK nặng) mà không hỏi qua `ask_question`.
-- **Bê nguyên quy trình nặng vào việc nhỏ:** Không tự ý bắt tạo BFD/UC/RDM/Plan_WeekN khi repo không phải dự án `ooad-sdlc`.
-- **Shotgun Debugging:** Đoán mò rồi sửa 4–5 chỗ cùng lúc không có bằng chứng tái hiện lỗi.
-- **Trộn việc trong 1 commit/PR:** Vừa sửa bug vừa nhân tiện refactor lan man hoặc thêm tính năng ngoài yêu cầu.
-- **Bỏ qua `test-code` / Video:** Báo "xong" `feature-build`, `fast-fix`, `refactor` mà chưa chạy kiểm chứng thực tế hoặc thiếu video chứng minh cho thay đổi có UI.
-
-## Quality Gate (Trước khi kết thúc lượt)
-
-- [ ] Đã nạp đúng `references/<subcommand>.md` (và `references/test-code.md` khi kiểm chứng).
-- [ ] Không có giả định ngầm về thư viện/provider chưa được người dùng xác nhận.
-- [ ] Đã kiểm tra toàn bộ caller bị ảnh hưởng và không làm gãy tính năng cũ.
-- [ ] Đã chạy `test-code` (Build/Lint/Test + Shift-Left Security Smoke Check nếu cần + Smart Video Evidence cho UI).
-- [ ] Không lọt secret, `.env`, key cá nhân hay file video nặng chưa ignore vào `git diff`.
-- [ ] Đã ghi rõ 1–2 dòng cuối về phần chưa kiểm tra hoặc rủi ro tồn đọng (nếu có).
+- **Cấm tuyệt đối:** Code kiểu "chạy được cho có" đổ 500–1,000 dòng vào 1 file; nhét I/O vào Pure Core; tự chọn provider/package ngoài yêu cầu; Shotgun Debugging; trộn feat + refactor vào 1 commit; báo "xong" khi chưa chạy `test-code` hoặc thiếu **Video Evidence** cho thay đổi UI có tương tác/màn hình mới.
+- **Quality Gate cuối lượt:**
+  - [ ] Đã nạp đúng `references/<subcommand>.md` (+ `references/test-code.md`, trừ sửa copy/CSS tĩnh nhỏ).
+  - [ ] Có **Mini Code Blueprint** trước khi code tính năng mới; không sinh God-file (> 300 dòng) hay `utils` rác.
+  - [ ] Đã qua **Self-Review Diff Pass** và kiểm tra đủ caller bị ảnh hưởng.
+  - [ ] Đã chạy `test-code` thực tế (Build/Lint/Pure Core Unit + Integration + Security Smoke + **Video Evidence theo ngưỡng UI**).
+  - [ ] Chỉ trả tóm tắt + diff ngắn kèm link bằng chứng, chốt 1–2 dòng phần chưa kiểm tra / rủi ro.

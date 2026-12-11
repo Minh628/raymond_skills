@@ -1,87 +1,60 @@
 # TÁI CẤU TRÚC CODE AN TOÀN (`refactor`)
 
-> **Mục tiêu:** Dọn dẹp mã nguồn cuối mỗi Sprint (hoặc trên nhánh riêng) để code sạch, dễ đọc, giảm lặp và đúng ranh giới kiến trúc, nhưng **bảo toàn 100% hành vi nghiệp vụ (Zero-Behavior-Change)** và **tuyệt đối không trộn lẫn với tính năng mới**.
+> **Mục tiêu:** Dọn code smell, **phá God-file (> 300 dòng) & giải tán file `utils` ôm đồm** về chuẩn **Vertical Slice + Functional Core / Imperative Shell**, bảo toàn **100% hành vi (Zero-Behavior-Change)** và không trộn tính năng mới.
 
 ---
 
-## 0. Nguyên tắc vàng trước khi Refactor
+## 0. Nguyên Tắc Vàng & Tín Hiệu Cần Refactor
 
-1. **Tách bạch hoàn toàn với Feature/Bugfix:**
-   - Chạy `git status -s` trước tiên. Nếu working tree còn dang dở tính năng khác → nhắc commit bản đang chạy xanh trước rồi mới tách nhánh riêng `refactor/<ten-module>`.
-2. **Chỉ refactor khi có tín hiệu rõ ràng (Code Smells — không dọn vì sở thích cá nhân):**
-   - Hàm/component dài quá **~40–50 dòng** hoặc lồng `if/else`/`try`/`for` quá **3 tầng** (*Arrow Anti-pattern*).
-   - Logic bị **copy-paste từ 3 chỗ trở lên** có *cùng quy tắc thay đổi* (**Rule of Three** — không gộp sớm khi mới lặp 2 chỗ nếu hai nghiệp vụ có thể rẽ nhánh sau này).
-   - Tên biến/hàm mơ hồ (`data1`, `temp`, `handleStuff`), magic string/number rải rác, dead code, import thừa, hoặc biến/hàm không còn caller.
-   - **Vi phạm ranh giới module:** Feature A import thẳng file nội bộ hoặc chọc thẳng bảng DB của Feature B thay vì đi qua `contracts/` / shared kernel.
-3. **Không đẻ thêm lớp thừa (`ponytail.md`):** Thứ tự ưu tiên tuyệt đối là **Xóa code chết > Tách/tái sử dụng helper sẵn có > Viết cấu trúc mới**. Cấm nhân danh refactor để tự tạo `AbstractBaseFactoryManager`, wrapper 1 dòng hay lớp trừu tượng chỉ có 1 implementation.
+1. **Tách bạch hoàn toàn:** Chạy `git status -s` trước; nếu đang sửa dở tính năng khác thì nhắc commit sạch trước khi mở nhánh `refactor/<ten-module>`.
+2. **Chỉ refactor khi có tín hiệu rõ ràng:**
+   - **God-file / God-function:** File vượt **> 300 dòng** trộn nhiều trách nhiệm (VD `app.js` 800 dòng trộn DOM + State + Business Logic, `app.css` 1,000 dòng, `utils.js` 250+ dòng ôm đồm), hàm > 40–50 dòng hoặc lồng `if/else`/`for` > 3 tầng.
+   - **Trộn I/O vào Logic:** Hàm tính toán/xếp lịch/chuyển trạng thái gọi trực tiếp DB/HTTP/DOM nên không thể viết unit test thuần túy.
+   - **Lặp logic theo Rule of Three:** Copy-paste ≥ 3 chỗ có *cùng quy tắc thay đổi*.
+   - **Vi phạm ranh giới module / Dead code:** Feature A import nội bộ Feature B; biến/export chết, magic string rải rác.
+3. **Thứ tự ưu tiên:** **Xóa code chết > Tách Pure Core khỏi I/O > Tái sử dụng helper sẵn có > Tạo cấu trúc mới.** Cấm tạo `AbstractBaseFactoryManager` hay wrapper 1 dòng thừa.
 
 ---
 
-## 1. Bước 1 — Audit Smells & Khoanh vùng Ảnh hưởng (`ponytail-review`)
+## Bước 1 — Audit Smells, Quét Caller & Chốt Bảng Kế Hoạch
 
-1. **Quét code & caller theo `graphify-first.md`:**
-   - Đọc file/module mục tiêu và tìm toàn bộ caller bằng `rg -n` / `Select-String` (hoặc `graphify query "<module/symbol>" --budget 1500` nếu trải rộng nhiều file).
-   - Nếu phạm vi là cả PR hoặc toàn repo, kết hợp phương pháp kiểm tra của skill **`ponytail-review`** / **`ponytail-audit`**.
-
-### 1.1. Công cụ Quét Dead Code & Độ phức tạp Tự động theo Ngôn ngữ (tùy chọn chạy nhanh)
-- **JS/TS:** `npx knip` (file/export/dependency chết), ESLint `complexity`.
-- **Python:** `vulture` (dead code), `ruff check` (rule `C901` McCabe complexity).
-- **Go:** `deadcode`, `gocyclo` / `gocognit` trong `golangci-lint`.
-- **Rust:** `cargo clippy` (`dead_code`, `cognitive_complexity`), `cargo udeps`.
-- **Java/Kotlin:** `PMD` / `SpotBugs` / `detekt`. | **C#/.NET:** Roslyn Analyzers (`IDE0051`/`CA1812`). | **C/C++:** `cppcheck --enable=unusedFunction,style`, `clang-tidy`.
-
-2. **Lập Bảng Đề xuất Dọn dẹp** (tối đa **5–8 điểm** giá trị cao nhất — ưu tiên điểm giảm độ phức tạp/rủi ro lớn nhất):
-
-   | # | Vị trí (`file:line`) | Vấn đề (Code Smell) | Kỹ thuật xử lý | Caller bị ảnh hưởng |
+1. Quét caller bằng `rg -n` / `Select-String` (và `graphify affected` nếu repo có `graphify-out/`).
+2. Tùy chọn chạy công cụ quét nhanh theo stack: `npx knip` (JS/TS), `vulture` / `ruff check` (Python), `golangci-lint` (Go), `cargo clippy` (Rust), `cppcheck` (C/C++).
+3. Lập **Bảng Đề xuất Refactor (tối đa 5–8 điểm giá trị cao nhất):**
+   | # | Vị trí (`file:line`) | Code Smell | Kỹ thuật xử lý (tách Core/Slice/Xóa) | Caller bị ảnh hưởng |
    |---|---|---|---|---|
-   | 1 | `...` | Hàm 95 dòng, lồng 4 tầng `if` | Guard Clauses + Extract helper | `CallerA`, `CallerB` |
-   | 2 | `...` | 3 chỗ lặp logic kiểm tra quyền | Gộp vào policy/guard dùng chung | 3 handler/service |
-
-3. **Cổng duyệt & Làm rõ (Gate):**
-   - **Refactor vừa/lớn** (từ 2 file trở lên, đổi chữ ký hàm công khai, có nhiều phương án kiến trúc, hoặc thay đổi cấu trúc thư mục) → Gọi **`ask_question`** khi có đánh đổi cấu trúc và **Dừng chờ người dùng duyệt (`Accept`)** bảng trên trước khi động code.
-   - **Refactor nhỏ** (dọn vài dòng cục bộ trong 1 file, không đổi chữ ký) → Thực thi luôn.
+4. **Cổng duyệt:** Refactor ≥ 2 file, tách God-file, hoặc đổi chữ ký công khai → **dừng chờ người dùng duyệt (`Accept`)** bảng trên trước khi sửa. Refactor cục bộ nhỏ trong 1 file → làm thẳng.
 
 ---
 
-## 2. Bước 2 — Dựng Lưới An toàn (Safety Net) trước khi Sửa
+## Bước 2 — Dựng Lưới An Toàn (Safety Net)
 
-> **Quy tắc:** Refactor mã không có test = viết lại bằng niềm tin.
-
-- **Nếu module đã có bộ test tự động:** Chạy trước 1 lượt để xác nhận **mọi test đều đang xanh** trước khi sửa dòng đầu tiên.
-- **Nếu vùng code cũ (legacy/hot path) chưa có test:** Viết nhanh **1–3 Characterization Tests (Golden Master Tests)** khóa cứng hành vi *hiện tại* (với bộ Input tiêu biểu + edge case → khẳng định Output / HTTP Status / Error Code chính xác như cũ) rồi mới bắt đầu refactor.
-
----
-
-## 3. Bước 3 — 6 Kỹ thuật Safe Refactoring Thực chiến (Đa ngôn ngữ)
-
-Thực hiện từng bước nhỏ, gọn, kiểm chứng liên tục giữa các bước:
-
-1. **Guard Clauses (Early Return):** Đẩy toàn bộ điều kiện lỗi/biên lên đầu hàm để return/throw sớm → làm phẳng cây `if/else` nhiều tầng, giữ luồng chính thẳng hàng dễ đọc.
-2. **Extract Function / Query / Hook:** Tách khối logic dài thành hàm nhỏ có **1 mức trừu tượng duy nhất** và đặt tên nói rõ ý định nghiệp vụ (VD: `assertOrderCanTransition()`, `computeProratedFee()`).
-3. **Deduplicate theo Rule of Three:** Chỉ gộp 3+ đoạn lặp khi chúng phản ánh *cùng 1 quy tắc nghiệp vụ*. Đảm bảo helper mới không phải nhận thêm cờ boolean kiểu `isSpecialCaseMode` để gồng cho 2 nghiệp vụ khác nhau.
-4. **Replace Magic Values:** Gom các chuỗi/số trạng thái, role, mã lỗi lặp lại về hằng số/enum tập trung sẵn có của module.
-5. **Module Boundary Cleanup:** Gỡ import chéo trái phép giữa các phân hệ; trích kiểu/hợp đồng dùng chung ra `contracts/` hoặc `shared/`.
-6. **Strangler Fig (Khi tháo gỡ module phình to/legacy nặng):** Tuyệt đối không "đập đi xây lại 1 lần" (*Big-Bang Rewrite*). Xây luồng xử lý mới song song ở rìa, chuyển dần từng endpoint/route sang đường mới, đối chiếu kết quả giống hệt đường cũ rồi mới xóa dần code cũ.
-
-**Ràng buộc bảo toàn bắt buộc khi sửa:**
-- Giữ nguyên 100% validation đầu vào, kiểm tra quyền (RBAC/IDOR), error code, transaction/locking và **comment tiếng Việt** cho các quy tắc nghiệp vụ quan trọng.
-- Trong chat chỉ báo tóm tắt + **diff ngắn gọn** (không in lại toàn bộ file).
+> **Refactor không có test = viết lại bằng niềm tin.**
+- Chạy bộ test hiện có xác nhận 100% xanh trước khi sửa dòng đầu tiên.
+- Nếu vùng code cũ chưa có test → viết nhanh **1–3 Characterization Tests (Golden Master)** khóa cứng đầu vào tiêu biểu + edge case → đầu ra/HTTP status/error code hiện tại rồi mới refactor.
 
 ---
 
-## 4. Bước 4 — Gọi `test-code`, Kiểm Chứng Zero-Behavior-Change & Video Bằng Chứng
+## Bước 3 — 7 Kỹ Thuật Safe Refactoring Thực Chiến
 
-> **Bắt buộc:** Sau khi hoàn tất refactor, **nạp và chạy quy trình [`references/test-code.md`](test-code.md)** để khóa chặt **0% thay đổi hành vi** và xuất bằng chứng thật.
+Thực hiện từng bước nhỏ, chạy test sau mỗi bước:
+1. **Split God-File by Vertical Slice:** Bẻ file khổng lồ (JS/TS/CSS/PS1/Py) thành `contracts` + `core/` (pure logic) + `shell/` hoặc `features/<slice>` (mỗi file ≤ 250–300 dòng).
+2. **Extract Functional Core:** Bóc logic thuần túy ra khỏi handler/DOM/DB bằng cách truyền dữ liệu & `nowUtc` vào làm tham số.
+3. **Guard Clauses (Early Return):** Đẩy điều kiện lỗi/biên lên đầu hàm để làm phẳng cây `if/else`.
+4. **Extract Intent-Revealing Function:** Đặt tên hàm nói rõ nghiệp vụ (`assertOrderCanTransition`, `detectScheduleConflict`), 1 mức trừu tượng/hàm.
+5. **Deduplicate theo Rule of Three:** Chỉ gộp 3+ đoạn cùng quy tắc nghiệp vụ; không thêm cờ boolean `isSpecialMode` gồng 2 nghiệp vụ khác nhau.
+6. **Replace Magic Values & Module Boundary Cleanup:** Gom hằng số/enum về module sở hữu; rút hợp đồng dùng chung sang `contracts/`.
+7. **Strangler Fig (cho legacy nặng):** Xây luồng mới song song ở rìa, đối chiếu kết quả giống hệt đường cũ rồi mới gỡ dần code cũ (cấm Big-Bang Rewrite).
 
-1. **Soát lại Diff:** Chạy `git diff --stat` và đọc nhanh diff để đảm bảo không vô tình làm đổi:
-   - HTTP Status Code / Error Code / JSON Payload shape.
-   - Side effects (thứ tự ghi DB, gửi event, invalidate cache).
-   - Hiệu năng truy vấn (đặc biệt: kiểm tra xem tách hàm có vô tình tạo vòng lặp gọi DB **N+1** mới không).
-2. **Chạy lại toàn bộ Build + Lint + Test qua `test-code`:** Chạy đủ Characterization tests, unit/integration, Security Smoke Check (nếu chạm vùng quyền/tiền) và Playwright/Chrome E2E cho các luồng liên quan. 100% test phải xanh nguyên vẹn.
-3. **Xuất Video Bằng Chứng (Smart Video Evidence — Bắt buộc):**
-   - **Refactor chạm UI / Fullstack Web:** Bắt buộc quay video thật bằng **Playwright** (`recordVideo`) hoặc **Chrome DevTools MCP** (`screencast_start`/`stop`) chạy xuyên suốt luồng chính của màn hình liên quan (0 lỗi Console/Network 5xx), lưu tại `tests/evidence/videos/refactor/<YYYYMMDD>_refactor_<slug>.<webm|mp4>`.
-   - **Refactor thuần Backend / Core / CLI:** Xuất kết quả test xanh toàn bộ Characterization & Regression Tests vào `tests/evidence/reports/<YYYYMMDD>_refactor_<slug>.log` (hoặc `.html`).
-4. **Đồng bộ có chọn lọc:**
-   - Chỉ chạy `graphify update .` nếu có đổi tên/di chuyển file, đổi cấu trúc thư mục, hoặc đổi chữ ký hàm/class công khai.
-   - Chỉ cập nhật `README.md` / `docs/API_CONTRACT.md` nếu cấu trúc thư mục hoặc đường dẫn công khai bị thay đổi.
-5. **Chốt 1–2 dòng cuối theo `ponytail.md`:** Nêu rõ phạm vi đã verify, link file video/report bằng chứng, những phần cố tình không đụng tới và rủi ro còn lại (nếu có).
+**Bảo toàn bắt buộc:** Giữ nguyên 100% validation biên, RBAC/IDOR, error code, transaction/locking và comment tiếng Việt nghiệp vụ.
+
+---
+
+## Bước 4 — Kiểm Chứng Zero-Behavior-Change qua `test-code`
+
+Nạp và chạy trực tiếp [`references/test-code.md`](test-code.md):
+1. **Self-Review Diff:** Xác nhận 0 đổi HTTP status, JSON shape, side-effect order và không vô tình tạo thêm N+1 query.
+2. **Chạy toàn bộ Build + Lint + Characterization/Regression Tests:** 100% xanh.
+3. **Video Bằng Chứng (Theo ngưỡng UI):** Bắt buộc quay video khi refactor đụng **state / DOM / luồng tương tác UI** (0 lỗi Console/Network 5xx) → `tests/evidence/videos/refactor/<YYYYMMDD>_refactor_<slug>.<webm|mp4>` (refactor thuần cấu trúc CSS tĩnh nhỏ chỉ cần Build + kiểm tra trực quan / 0 lỗi Console). Thuần BE/CLI → `tests/evidence/reports/`.
+4. **Đồng bộ có chọn lọc:** Chạy `graphify update .` (nếu repo dùng graphify) khi đổi tên/di chuyển file hoặc đổi chữ ký công khai.
+5. Chốt **1–2 dòng cuối**: phạm vi đã verify, link bằng chứng, phần cố tình không đụng và rủi ro còn lại.

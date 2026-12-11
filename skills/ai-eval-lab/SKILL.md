@@ -1,60 +1,47 @@
 ---
 name: ai-eval-lab
-description: "Quy trinh Eval-Driven Development (EDD) 100% Polyglot danh rieng cho AI Auto Trade, bot giao dich, nhan dien tai lieu / OCR, trich xuat du lieu bang LLM, va Data/ML Pipeline. Kich hoat khi xay dung he thong co tinh xac suat, mo hinh AI, tin hieu tai chinh hoac xu ly tai lieu can khoa I/O Schema, Guardrails/Kill-Switch, Golden Dataset, Out-of-Sample Backtest va Regression Diff. Khong dung cho do an CRUD/OOAD (dung ooad-sdlc) hay web tinh nho (dung quick-ship)."
+description: "Quy trinh Eval-Driven Development (EDD) & Code AI/Bot/OCR thuc chien (100% Polyglot, doc lap moi AI/IDE). Dung cho AI Auto Trade, bot giao dich, OCR/trich xuat tai lieu bang LLM, RAG/Data/ML Pipeline can I/O Schema, Guardrails/Kill-Switch, Record-Replay Test va Regression Diff. Khong dung cho CRUD/OOAD (ooad-sdlc) hay web nho (quick-ship)."
 ---
 
-# /ai-eval-lab — Eval-Driven Development cho AI Auto Trade, OCR & Data/ML Pipeline
+# /ai-eval-lab — Eval-Driven Development & Kiến Trúc Code cho AI, OCR & Auto Trade
 
-Bộ quy trình chuẩn **Eval-Driven Development (EDD) 2026** dành cho các hệ thống **phi tất định (probabilistic)** hoặc **rủi ro tài chính thời gian thực** — nơi tư duy CRUD/Use-Case truyền thống không đủ bảo vệ hệ thống.
+Bộ quy trình **EDD + Clean AI Engineering 2026** (100% độc lập & Polyglot) dành cho hệ thống **phi tất định (probabilistic)** hoặc **rủi ro tài chính thời gian thực**.
 
-> **Nguyên tắc cốt lõi:** Không tối ưu mù theo cảm tính. **Khóa I/O Contract & Kill-Switch trước → Chạy Baseline đo điểm mốc → Khóa Golden Dataset / Out-of-Sample → Chỉ merge khi Regression Diff cải thiện mà không làm tụt chỉ số tổng.**
-> **Progressive Disclosure:** Chỉ đọc duy nhất **1 file** trong `references/` đúng với bước đang làm.
+> **Triết lý:** Không code bừa, không tối ưu mù theo cảm tính. **Khóa I/O Contract + Domain States + Kill-Switch → Code Pure Core + Record-Replay 0 tốn tiền API → Đo Baseline → Chỉ merge khi Regression Diff cải thiện không làm tụt chỉ số tổng.**
+> **Progressive Disclosure:** Chỉ nạp duy nhất **1 file `references/*.md`** đúng với bước đang làm.
 
-## Lộ trình & Định tuyến Nhanh
-
-```text
-[Bước 1] /ai-eval-lab pipeline-spec   ──► search_web model/giá mới nhất → Deep Interview (ask_question) → Decision Lock → docs/PIPELINE_SPEC.md
-    ↓
-[Bước 2] /dev-core feature-build      ──► Dựng bản nháp tối giản (MVP Pipeline) + /dev-core test-code (khóa Guardrails/Schema)
-    ↓
-[Bước 3] /ai-eval-lab eval-loop       ──► Baseline → Golden Dataset / Walk-Forward + Look-Ahead Test → Regression Diff
-    ↓
-[Bước 4] /dev-core (fast-fix|refactor|test-code|git-flow) + /security-hunt (LLM/API nếu public) + Paper/Shadow Soak Test ──► LIVE
-```
+## 1. Lộ Trình & Định Tuyến 3 Subcommands
 
 | Lệnh | File tham chiếu | Đầu ra chính | Khi nào dùng |
 |---|---|---|---|
-| `/ai-eval-lab pipeline-spec` | [references/pipeline-spec.md](references/pipeline-spec.md) | `docs/PIPELINE_SPEC.md` (1–2 trang) + khung `src/` | Khởi tạo bài toán mới hoặc thay đổi I/O Schema, mô hình, rủi ro/Kill-Switch |
-| `/ai-eval-lab eval-loop` | [references/eval-loop.md](references/eval-loop.md) | `datasets/golden/`, script eval 1 lệnh, báo cáo `Before vs After`, Soak checklist | Đo Baseline, tinh chỉnh prompt/model/strategy, chống regression & look-ahead bias |
+| `/ai-eval-lab pipeline-spec` | [references/pipeline-spec.md](references/pipeline-spec.md) | `docs/PIPELINE_SPEC.md` (I/O Schema, OOAD Lite States, Mini Blueprint, 1 DAG, Guardrails) | Khởi tạo bài toán mới hoặc đổi Schema / Model / Risk Limits |
+| `/ai-eval-lab code-patterns` | [references/code-patterns.md](references/code-patterns.md) | Code Pure Core + `prompts/` có version + **Record-Replay Adapter** + Telemetry + Mini-UI Review/Monitor | Bước dựng MVP hoặc tái cấu trúc code AI/Bot/OCR cho sạch, dễ debug & test 0 chi phí |
+| `/ai-eval-lab eval-loop` | [references/eval-loop.md](references/eval-loop.md) | `datasets/golden/`, script eval 1 lệnh, bảng `Before vs After`, Soak Checklist | Đo Baseline, tinh chỉnh prompt/model/strategy, chống regression & look-ahead bias |
 
-## Phối hợp với Các Skill Khác
+## 2. Độc Lập Lõi & Soft Composable Hooks
 
-- **Code / Test / Debug / Refactor / Git & Chặn lộ API Key:** Luôn gọi skill **`dev-core`** (`/dev-core feature-build`, `/dev-core test-code`, `/dev-core fast-fix`, `/dev-core refactor`, `/dev-core git-flow`).
-- **An toàn LLM / RAG / API công khai:** Nếu pipeline tiếp nhận dữ liệu từ người dùng ngoài hoặc mở endpoint HTTP, gọi **`/security-hunt`** (đọc chọn lọc `hunt-llm-ai`, `hunt-rag-vector`, `hunt-api-misconfig`).
-- **Phỏng vấn Sâu & `Web Search First`:** Ở bước `pipeline-spec`, **BẮT BUỘC gọi skill `deep-clarify`** (`~/.agents/skills/deep-clarify/SKILL.md`, chế độ `full`) để `search_web` kiểm tra model/OCR/benchmark/bảng giá hiện hành và hỏi đa vòng bằng `ask_question` tới khi 0 còn giả định ngầm + chốt tại **Decision Lock** (CẤM tự mặc định OpenAI hay bất kỳ hãng/model cũ nào).
-- **Chia mốc thời gian khi làm dự án AI/Bot 1 mình (Timebox + Parking Lot chống sa đà tối ưu vô tận):** Gọi **`/ooad-sdlc sprint-plan solo`** để khóa quỹ giờ và đẩy ý tưởng phụ vào Parking Lot.
-- **Nếu dự án AI có thêm Dashboard/Web quản trị nhỏ:** Dựng lớp giao diện bằng **`quick-ship`** (hoặc **`ooad-sdlc`** nếu là nền tảng SaaS đa vai trò).
+Chạy trọn vẹn độc lập trên mọi AI/IDE. Nếu môi trường có sẵn các skill sau, phối hợp nhẹ *(tối đa 1–2 skill/lượt)*:
+- **Khảo sát Model/Giá & Phỏng vấn sâu:** Nếu có `deep-clarify` → gọi chế độ `full` ở `pipeline-spec`; nếu không có → tự `search_web` kiểm tra model/OCR/giá/ZDR mới nhất và hỏi đa vòng bằng `ask_question` tới Decision Lock (**CẤM tự áp đặt OpenAI hay hãng/model cũ**).
+- **Kỷ luật Code AI + Test / Fix / Git:** **Luôn áp dụng `references/code-patterns.md`** cho 6 mẫu kiến trúc AI lõi (Pure Core, `prompts/` vN, Record-Replay Adapter, Bounded Repair Loop, Telemetry, Kill-Switch UI). Nếu môi trường có `dev-core` → kết hợp làm Soft Hook bổ sung cho `test-code`, `fast-fix`, `refactor`, `git-flow` *(KHÔNG dùng `dev-core` thay thế `code-patterns.md`)*.
+- **Mini-UI duyệt lỗi OCR (`NEEDS_HUMAN_REVIEW`) hoặc Dashboard theo dõi Bot/Kill-Switch:** Nếu có `quick-ship` → dùng `references/ui-studio.md` (Quick UI Studio 4 bước + **Video Evidence bắt buộc**); nếu là SaaS đa vai trò lớn → chuyển lớp Web sang `ooad-sdlc`.
+- **Bảo mật LLM/RAG/API công khai:** Tự kiểm tra Prompt Injection & lộ key; nếu có `security-hunt` → đọc chọn lọc `hunt-llm-ai`, `hunt-rag-vector`, `hunt-api-misconfig`.
 
-## Luật Sắt Không Thể Nhân Nhượng (Low Degrees of Freedom)
+## 3. Luật Sắt Không Thể Nhân Nhượng (Low Degrees of Freedom)
 
-1. **Cấm `float` cho tiền tệ & khối lượng tài chính:** Bắt buộc dùng `Decimal` / integer minor-units (satoshi, xu, đồng) — mọi ngôn ngữ (`Decimal` Python/C#, `BigDecimal` Java, `decimal.js`/`bigint` TS, `shopspring/decimal` Go, `rust_decimal` Rust).
-2. **Thời gian chuẩn UTC tuyệt đối:** Lưu trữ, so sánh nến/tick và ký log theo `ISO-8601 UTC` hoặc Unix epoch UTC; chỉ đổi múi giờ khi hiển thị cho người.
-3. **Bắt buộc `timeout` + `Idempotency-Key`:** Mọi lời gọi LLM, OCR API, sàn giao dịch đều có `connect/read timeout` và khóa chống thực thi lặp (không bao giờ đặt đúp 2 lệnh hay xuất trùng hóa đơn khi retry).
-4. **Cơ chế An toàn Tầng Biên:**
-   - *OCR / Tài liệu / LLM:* Bắt buộc validate Output theo JSON Schema cứng; bản ghi dưới ngưỡng `confidence` phải chuyển sang trạng thái **`NEEDS_HUMAN_REVIEW`**, không âm thầm ghi đè dữ liệu.
-   - *Auto Trade / Bot tài chính:* Bắt buộc chạy qua **`DRY_RUN` → `PAPER` (Soak Test) → `LIVE`**; luôn có **Max Position**, **Max Daily Loss / Max Drawdown** và **Circuit Breaker (Kill-Switch)** tách biệt khỏi logic tín hiệu.
-5. **Không bao giờ hardcode API Key / Exchange Secret (`security-standards.md`):** Nạp từ `.env` / Secret Manager; không ghi key hoặc toàn bộ payload nhạy cảm vào log.
+1. **Cấm `float` cho tiền tệ & khối lượng:** 100% dùng `Decimal` hoặc integer minor-units (satoshi, xu, đồng) ở mọi ngôn ngữ.
+2. **Thời gian chuẩn `UTC` tuyệt đối:** Lưu, so sánh nến/tick và log theo `ISO-8601 UTC` / epoch UTC; truyền `now_utc` vào `core/` để replay 100% deterministic.
+3. **Bắt buộc `timeout` + `Idempotency-Key`:** Mọi gọi LLM/OCR/Sàn đều có `connect/read timeout`, retry có giới hạn và khóa chống thực thi lặp.
+4. **Hàng rào An toàn Độc lập (`src/guardrails/`):**
+   - *OCR / LLM:* Validate Output theo Schema cứng; dưới `min_confidence` hoặc sai cộng trừ → đẩy **`NEEDS_HUMAN_REVIEW`**, không âm thầm ghi đè.
+   - *Auto Trade:* Bắt buộc qua **`DRY_RUN` → `PAPER` (Soak Test) → `LIVE`**; `Max Position`, `Max Daily Loss`, `Max Drawdown` và **Circuit Breaker (Kill-Switch)** tách biệt hoàn toàn khỏi logic tín hiệu.
+5. **0 hardcode secret / 0 prompt rác trong logic:** Key nạp từ `.env`; prompt tách file có version ở `prompts/`; dữ liệu test dùng **Record-Replay Fixture** để CI chạy 0 tốn tiền API.
 
-## Anti-Patterns (Cấm tuyệt đối)
+## 4. Anti-Patterns & Quality Gate
 
-- **Vibe-tuning không có Baseline:** Đổi prompt hoặc tham số indicator liên tục rồi nhìn vài ca mẫu thấy "có vẻ ngon hơn" mà không có bảng `Before vs After`.
-- **Trộn Guardrails vào Core AI/Signal:** Để LLM hoặc hàm chiến lược tự quyết định có gửi lệnh thật hay không mà không qua tầng `guardrails/` kiểm duyệt độc lập.
-- **Dùng chung dữ liệu Train/Tune với Test:** Đo độ chính xác OCR trên đúng 5 file vừa dùng để viết prompt, hoặc backtest Auto Trade trên dữ liệu có **look-ahead bias**.
-
-## Quality Gate (Trước khi kết thúc mỗi vòng lặp)
-
-- [ ] Đã đọc đúng 1 file `references/pipeline-spec.md` hoặc `references/eval-loop.md`.
-- [ ] Mọi Schema I/O được khóa bằng validator thực thi được (Pydantic / Zod / JSON Schema).
-- [ ] Guardrails & Kill-Switch nằm độc lập và có unit test khóa chặt.
-- [ ] Đã chạy eval/test thực tế và có số liệu so sánh `Before vs After` trung thực (không suy đoán).
-- [ ] Kết thúc bằng 1–2 dòng theo `ponytail.md` nêu giới hạn dữ liệu test & rủi ro khi ra môi trường thật.
+- **Cấm:** Vibe-tuning không có Baseline; trộn I/O/Guardrails vào `src/core/`; hardcode chuỗi prompt trăm dòng trong code; dùng chung dữ liệu Tune với Test (Look-Ahead Bias); God-file > 300 dòng.
+- **Quality Gate cuối vòng:**
+  - [ ] Đã nạp đúng 1 file `references/*.md` phù hợp bước hiện tại.
+  - [ ] I/O Contract + Domain States được khóa bằng validator thực thi được; `src/core/` thuần túy 0 I/O.
+  - [ ] Guardrails, Kill-Switch & Look-Ahead Bias (nếu trading) có unit test chạy xanh 100% (dùng Record-Replay 0 tốn tiền API).
+  - [ ] Có bảng số liệu `Before vs After` thực tế (và Video Evidence nếu có Mini-UI).
+  - [ ] Chốt 1–2 dòng cuối nêu rõ giới hạn dữ liệu eval & rủi ro ngoài môi trường thật.

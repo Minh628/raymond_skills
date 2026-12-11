@@ -209,14 +209,14 @@ Mỗi thành viên có **1 file riêng** bám sát đúng module mình code, g�
 
 ---
 
-## 7. Pre-Launch Perimeter Check (`/security-hunt`) & Cổng Duyệt Cuối Cùng
+## 7. Pre-Launch Perimeter Check (Soft Hook `security-hunt`) & Cổng Duyệt Cuối Cùng
 
-Trước mốc **Code Freeze**, chạy **`/security-hunt`** ở chế độ **`Pha 8 — Pre-Launch Perimeter & PII Hygiene`**:
+Trước mốc **Code Freeze**, chạy kiểm tra chu vi bảo mật *(Soft Hook **`/security-hunt`** ở chế độ **`Pre-Launch Perimeter & PII Hygiene`** nếu có; nếu chạy độc lập, tự thực thi đủ 2 nhóm checklist bên dưới)*:
 - [ ] **Bề mặt công khai (External Perimeter):** Kiểm tra HTTPS, Security Headers (HSTS, CSP, X-Content-Type-Options), CORS đúng origin thật (cấm `*` kèm credentials), tắt debug/Swagger lộ nhạy cảm ở prod, 0 file `.env`/`.git`/source map rò rỉ ra public URL.
-- [ ] **Dependency CVE & Secrets:** Chạy lại audit dependency của stack + quét secret lần cuối; kiểm tra 0% PII, mật khẩu thật hay token thật lọt vào ảnh Chương 7, Video `V01..VN` và Báo cáo PDF (`evidence-hygiene`).
+- [ ] **Dependency CVE & Secrets:** Chạy lại audit dependency của stack + quét secret lần cuối; kiểm tra 0% PII, mật khẩu thật hay token thật lọt vào ảnh Chương 7, Video `V01..VN` và Báo cáo PDF.
 
 Dừng lại rà soát cùng người dùng toàn bộ checklist trước mốc **Code Freeze**:
-- [ ] Link Cloud live xanh đủ **Smoke Test 5 phút**, **10 mục Production Hardening** và **Pre-Launch Perimeter Check (`/security-hunt`)**.
+- [ ] Link Cloud live xanh đủ **Smoke Test 5 phút**, **10 mục Production Hardening** và **Pre-Launch Perimeter Check**.
 - [ ] **Rollback Runbook** + **Phương án dự phòng B (Local Docker)** + **Phương án C (Video `V0–V5` & `VIDEO_INDEX.md`)** đã chạy thử thành công.
 - [ ] **Báo cáo PDF** + **Cheat Sheet Vấn đáp** cho từng thành viên đã hoàn thiện.
 

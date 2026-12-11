@@ -10,9 +10,9 @@
 1. **Nạp Thượng nguồn Chọn lọc (Progressive Disclosure — chống lệch nghiệp vụ):**
    - Đọc đầy đủ: `docs/diagrams/ui-spec/UI_SPEC.md`, `docs/diagrams/ui-spec/Wireflow.mmd`, `docs/diagrams/erd/STATE_MACHINES.md`.
    - Tra cứu có chọn lọc (bằng `rg` hoặc đọc đúng mục) từ: `docs/DAC_TA_NGHIEP_VU.md` (công thức tiền/thuế/ship, vòng đời), `docs/diagrams/usecases/DAC_TA_USE_CASES.md`, `docs/diagrams/rdm/RDM.mmd`, `docs/diagrams/class/CLASS_SPEC.md` và `docs/diagrams/sequences/SEQUENCE_INDEX.md` để đảm bảo **đúng tên trường, đúng trạng thái, đúng công thức nghiệp vụ, đúng phân quyền RBAC**.
-2. **Bắt buộc kết hợp skill thẩm mỹ & chống "AI Slop":**
-   - Luôn đọc và áp dụng nguyên tắc của skill **`frontend-design`** (lên Design Plan 2 lượt, tự phản biện & xóa bỏ các khuôn mẫu AI sáo mòn: card bo góc giống hệt nhau, gradient tím/xanh đại trà, eyebrow ALL-CAPS lặp lại, hiệu ứng fade-up mọi section, dữ liệu giả Lorem Ipsum).
-   - Khi người dùng chọn Figma: kết hợp bộ skill **`figma-use` + `figma-generate-design`**.
+2. **Thẩm mỹ độc bản & chống "AI Slop" (Soft Hook `frontend-design`):**
+   - *(Soft Hook)* Nếu môi trường có skill **`frontend-design`** thì áp dụng nguyên tắc thẩm mỹ của nó; nếu chạy độc lập, tự thực thi **Design Plan 2 lượt** (tự phản biện & xóa bỏ các khuôn mẫu AI sáo mòn: card bo góc giống hệt nhau, gradient tím/xanh đại trà, eyebrow ALL-CAPS lặp lại, hiệu ứng fade-up mọi section, dữ liệu giả Lorem Ipsum).
+   - Khi người dùng chọn Figma *(Soft Hook)*: kết hợp bộ skill **`figma-use` + `figma-generate-design`** nếu có.
 3. **Bỏ qua có điều kiện:** Dự án thuần CLI/Engine không có GUI bỏ qua Pha 3d, đi thẳng từ `3c` sang `4 (repo-architecture)`.
 
 ---
@@ -22,7 +22,7 @@
 Trước khi viết 1 dòng UI, **BẮT BUỘC chạy `search_web`** khảo sát xu hướng UI/UX thực tế trong ngành của đề tài, sau đó **gọi tool `ask_question` đa vòng** (không giới hạn cố định 4 câu — hỏi hết các điểm sáng tạo còn mở) để chốt:
 1. **Hình thức xuất bản Prototype:**
    - **Web Prototype tương tác (`prototype/` — React/Vite/Tailwind hoặc framework phù hợp):** Khuyên dùng khi muốn code component sạch, tương tác mượt toàn bộ luồng với dữ liệu mock thật, không khóa cứng tech stack Pha 4.
-   - **Web Prototype HTML/CSS/JS độc lập (`docs/prototype/`):** Mở thẳng trên trình duyệt, 0 cài đặt.
+   - **Web Prototype HTML/CSS/JS độc lập (`prototype/`):** Mở thẳng trên trình duyệt, 0 cài đặt (thống nhất đặt tại `prototype/` cùng `PROTOTYPE_NOTES.md`).
    - **Figma Design (`figma-generate-design` / `figma-use`):** Khi cần file thiết kế kéo thả trực tiếp trên Figma (có thể làm song song với Web Prototype).
 2. **Cá tính thương hiệu & Gu thẩm mỹ (Brand Vibe):** Đề xuất 2–3 phương án đối lập rõ rệt gắn đúng chất liệu ngành hàng, bảng màu, light/dark mode, phong cách typography — KHÔNG đề xuất kiểu "hiện đại tối giản" chung chung.
 3. **Tên thương hiệu & Trải nghiệm điểm nhấn độc bản (Signature Moment):** Chọn 1–2 khoảnh khắc khiến người dùng nhớ ngay (gắn trực tiếp vào đặc thù đề tài thật).
@@ -36,7 +36,7 @@ Trước khi viết 1 dòng UI, **BẮT BUỘC chạy `search_web`** khảo sát
 1. **Tra cứu dữ liệu mẫu thật trên mạng (`search_web`):**
    - **TUYỆT ĐỐI CẤM** dùng *"Lorem ipsum"*, *"Sản phẩm A"*, *"User 1"*, *"100.000đ"* lặp vô hồn.
    - Dùng `search_web` thu thập **dữ liệu thật trong ngành của đề tài** (VD đề tài bán sách: đầu sách thật nổi tiếng tại Việt Nam, tác giả thật, NXB thật, ISBN-13 hợp lệ, giá bìa/giá bán sát thị trường, trích đoạn thật, nhận xét tự nhiên của độc giả Việt).
-2. **Thiết kế 2 lượt theo `frontend-design`:**
+2. **Thiết kế 2 lượt chống "AI Slop"** *(kết hợp Soft Hook `frontend-design` nếu có)*:
    - **Lượt 1 (Design Brief nội bộ):** Chốt bảng màu 4–6 mã hex có tên vai trò rõ ràng, cặp font chữ có hỗ trợ tiếng Việt hoàn hảo (tránh vỡ dấu!), tỷ lệ chữ/khoảng trắng, bố cục đặc trưng.
    - **Lượt 2 (Tự phản biện chống AI Slop):** Tự kiểm tra xem bản kế hoạch có giống mẫu đại trà AI hay sinh không → chỉnh sửa dứt khoát trước khi code.
 
@@ -51,7 +51,8 @@ Một Prototype đạt chuẩn Pha 3d **KHÔNG PHẢI ảnh tĩnh** — người
    - **Chuyển vai trò tức thì:** `Guest` / `Customer` / `Staff` / `Admin` (tự kích hoạt guard `SCR-403` khi vào trang vượt quyền).
    - **Bật thử 4 trạng thái UI bắt buộc:** `Success` / `Loading` (Skeleton) / `Empty` (phân biệt chưa có dữ liệu vs không khớp bộ lọc) / `Error` (inline + banner thử lại, 0 stacktrace).
    - **Mục lục nhảy nhanh màn hình:** Danh sách `SCR-xx` gắn thẻ `PHk` & `UCk.y` để kiểm duyệt 1-1 với bộ đặc tả.
-3. **Đảm bảo chuẩn hiển thị & WCAG 2.2 AA:**
+3. **Kiến trúc file sạch (chống God-file) & WCAG 2.2 AA:**
+   - Tách CSS (`tokens.css` / `base.css` / component), tách dữ liệu mẫu thật sang `data/fixtures.*`, giữ mỗi file code/CSS **≤ 250–300 dòng** (không dồn 800 dòng vào 1 file HTML/JS/CSS); cấm nối chuỗi `innerHTML` với dữ liệu động.
    - Định dạng tiền tệ (`120.000 ₫`, `tabular-nums`), thời gian `UTC+7`, badge trạng thái luôn có **Màu + Icon + Nhãn chữ tiếng Việt** khớp `STATE_MACHINES.md`.
    - Hỗ trợ responsive Desktop/Mobile, phím tắt `Esc` đóng modal, tương phản chữ ≥ 4.5:1, không có thao tác chỉ dựa vào kéo-thả.
 
@@ -69,8 +70,8 @@ Một Prototype đạt chuẩn Pha 3d **KHÔNG PHẢI ảnh tĩnh** — người
 
 - [ ] **1.** Đã phỏng vấn người dùng về gu thẩm mỹ, thương hiệu, điểm nhấn sáng tạo & hình thức xuất bản trước khi dựng?
 - [ ] **2.** Đã tra cứu dữ liệu mẫu thật phù hợp ngành (0 Lorem Ipsum, 0 tên giả nhạt nhẽo)?
-- [ ] **3.** Thiết kế có bản sắc riêng theo `frontend-design` (không rơi vào mẫu AI card đại trà), hỗ trợ tiếng Việt mượt mà?
-- [ ] **4.** Phủ đủ danh mục màn hình `SCR-01..SCR-n` + `SCR-403` theo `UI_SPEC.md`, tương tác thật khớp `StateMachines.md` & công thức nghiệp vụ?
+- [ ] **3.** Thiết kế có bản sắc riêng chống AI Slop (không rơi vào mẫu AI card đại trà), hỗ trợ tiếng Việt mượt mà, không sinh God-file (> 300 dòng)?
+- [ ] **4.** Phủ đủ danh mục màn hình `SCR-01..SCR-n` + `SCR-403` theo `UI_SPEC.md`, tương tác thật khớp `StateMachines.mmd` & `STATE_MACHINES.md` + công thức nghiệp vụ?
 - [ ] **5.** Có Prototype Studio Bar chuyển nhanh Vai trò (test được `SCR-403`), bật thử 4 trạng thái UI (`Loading`/`Empty`/`Error`/`Success`) & nhảy nhanh `SCR-xx`?
 - [ ] **6.** Đã build sạch 0 lỗi và kiểm định trực quan trên trình duyệt thực tế (Desktop + Mobile)?
 - [ ] **7.** Có `prototype/PROTOTYPE_NOTES.md` chốt Design Tokens & hướng dẫn mở xem cho Pha 4?

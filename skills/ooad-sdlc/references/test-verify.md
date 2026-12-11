@@ -7,7 +7,7 @@
 ## 0. Bước 0 — Tổng Hợp Test Từ Pha 6 (`docs/TEST_INVENTORY.md`) & Phỏng Vấn Kế Hoạch Video
 
 ### 0.1. Kiểm kê & Tổng hợp File Test Đã Có (Test Inventory Rollup)
-Trước khi viết thêm bất kỳ file test nào, quét toàn bộ repo (`backend/`, `frontend/`, `tests/`, `tests/evidence/`) để tổng hợp những gì nhóm/solo đã làm trong Pha 6 (`/dev-core test-code`), đối chiếu ngược 1-1 với `DAC_TA_USE_CASES.md`, `StateMachines.md`, `UI_SPEC.md` và xuất **`docs/TEST_INVENTORY.md`**:
+Trước khi viết thêm bất kỳ file test nào, quét toàn bộ repo (`backend/`, `frontend/`, `tests/`, `tests/evidence/`) để tổng hợp những gì nhóm/solo đã làm trong Pha 6 *(từ Soft Hook `/dev-core test-code` hoặc tự test)*, đối chiếu ngược 1-1 với `DAC_TA_USE_CASES.md`, `StateMachines.mmd` & `STATE_MACHINES.md`, `UI_SPEC.md` và xuất **`docs/TEST_INVENTORY.md`**:
 
 | Phân hệ (`PHk`) | Use Case / Màn hình (`UC` / `SCR`) | Unit/Int Test đã có | E2E / Browser Test đã có | Video Pha 6 đã có (`tests/evidence/`) | Lỗ hổng còn thiếu cần bù ở Pha 7 |
 |---|---|---|---|---|---|
@@ -95,20 +95,20 @@ Với hệ thống lớn (VD: 10 phân hệ, 60–100+ spec), **KHÔNG chạy tu
 2. **Tầng 2 — Job `e2e-frontend` chia Matrix 5 Shards (10 phân hệ → 5 máy chạy đồng thời, mỗi máy ~2 phân hệ):**
    - Dùng `strategy.matrix.shard: [1, 2, 3, 4, 5]`, mỗi runner dựng container DB độc lập + `globalSetup` seed sạch → **0% xung đột dữ liệu giữa các shard!**
    - Chạy `npx playwright test --project=frontend --shard=${{ matrix.shard }}/5 --reporter=list,blob` (bật `workers: 1` trong mỗi shard nếu các test trong cùng phân hệ có thứ tự phụ thuộc DB; bật `fullyParallel: true` nếu test cô lập dữ liệu hoàn toàn bằng UUID/tenant riêng).
-   - Upload artifact `blob-report-shard-${{ matrix.shard }}` (và chỉ upload `videos/failed/` khi fail để tiết kiệm dung lượng GitHub Actions).
+   - Upload artifact `blob-report-shard-${{ matrix.shard }}` (và trên CI hằng ngày chỉ upload video fail trong `test-results/` để tiết kiệm dung lượng GitHub Actions).
 3. **Tầng 3 — Job `e2e-merge-report` (`needs: [e2e-api, e2e-frontend]`, `if: always()`):**
    - Tải toàn bộ blob `.zip` của Backend + 5 Shards Frontend về 1 thư mục chung, chạy `npx playwright merge-reports --reporter=html ./all-blob-reports` → xuất **1 bản `playwright-report/index.html` duy nhất hợp nhất toàn bộ 10 phân hệ**.
 
-> **Mẹo tối ưu thêm cho Local vs CI:**
-> - **Local:** `headless: false`, `slowMo: 300–500` để mắt quan sát & quay video demo nét; lưu video vào `videos/all/` và tách riêng `videos/failed/`.
-> - **CI:** `headless: true`, `slowMo: 0`, `retries: 1`, `trace: 'on-first-retry'`, cache `node_modules` + trình duyệt Playwright (`~/.cache/ms-playwright`) để giảm 2–3 phút setup mỗi shard.
+> **Tách 2 Profile Cấu Hình Video (Local Suite vs CI Hằng Ngày):**
+> - **Quay bộ Video thành phẩm `V01..VN` (Local / Release Suite):** `headless: false`, `slowMo: 300–500`, **`video: 'on'`** (giữ cả video PASS để nộp/bảo vệ), đổi tên gom thành phẩm vào `tests/evidence/videos/suite/` (`V01_<slug>.webm`).
+> - **CI Sharding chạy hằng ngày:** `headless: true`, `slowMo: 0`, `retries: 1`, `trace: 'on-first-retry'`, **`video: 'retain-on-failure'`** (chỉ giữ video khi Fail tại `test-results/` để nhẹ CI), cache `node_modules` + trình duyệt Playwright (`~/.cache/ms-playwright`).
 
 ### 3.3 Bộ 4 Thực hành Playwright 2025–2026 (Chống Flaky Test)
 - Cài đặt & sinh nhanh test: `npm init playwright@latest` (hoặc `pytest-playwright` nếu dự án dùng Python) | `npx playwright codegen http://localhost:<PORT>`.
 - **1. Tái sử dụng phiên đăng nhập bằng `storageState` theo Role:** Đăng nhập 1 lần ở `auth.setup.ts` → lưu `playwright/.auth/{admin,staff,customer}.json` (thêm `playwright/.auth/`, `playwright-report/`, `test-results/` vào `.gitignore`).
 - **2. API Seeding & Cleanup qua `request` fixture:** Tạo/dọn dữ liệu nền bằng API trước/sau test (nhanh gấp 10× thao tác UI) và dùng UUID/timestamp để test chạy độc lập.
 - **3. Page Object Model (POM) mỏng + Custom Fixtures:** Gom thao tác lặp (login, form, modal) vào POM gọn, inject qua `base.extend`, giữ toàn bộ `expect(...)` ở file `.spec.ts`; chỉ dùng **Semantic Locators** (`getByRole`, `getByLabel`, `getByText`, `getByTestId`) — **cấm selector CSS mong manh** kiểu `.box > div:nth-child(3)`.
-- **4. Chống Flaky & Bật Trace Viewer:** Cấm `waitForTimeout()` để chờ API — dùng **Web-First Assertions** (`await expect(locator).toBeVisible()`, `toHaveURL()`) hoặc `waitForResponse()`. Bật `trace: 'on-first-retry'`, `screenshot: 'only-on-failure'`, `video: 'retain-on-failure'`; khi Fail mở Trace Viewer: `npx playwright show-trace test-results/<case>/trace.zip` hoặc `npx playwright show-report`.
+- **4. Chống Flaky & Bật Trace Viewer:** Cấm `waitForTimeout()` để chờ API — dùng **Web-First Assertions** (`await expect(locator).toBeVisible()`, `toHaveURL()`) hoặc `waitForResponse()`. Bật `trace: 'on-first-retry'`, `screenshot: 'only-on-failure'` (kèm `video: 'on'` khi chạy profile quay `V01..VN` hoặc `video: 'retain-on-failure'` trên CI hằng ngày); khi Fail mở Trace Viewer: `npx playwright show-trace test-results/<case>/trace.zip` hoặc `npx playwright show-report`.
 
 ```typescript
 // tests/playwright/helpers/auth.setup.ts — Chạy 1 lần để lưu phiên đăng nhập theo từng vai trò
@@ -182,13 +182,13 @@ Rà soát đủ **8 điểm chốt chặn** trước khi đóng Sprint (đều p
   - PHP: `composer audit`
   - Rust: `cargo audit` | Ruby: `bundle-audit` | C/C++: `cppcheck` + bật `-fsanitize=address,undefined` trong test CI
 
-### 4.2. Active Security Hunt Chuyên Sâu qua `/security-hunt` (Tích hợp `Claude-BugHunter`)
+### 4.2. Active Security Hunt Chuyên Sâu (Soft Hook `security-hunt` / Fallback Độc Lập)
 Khi dự án có Auth đa vai trò, giao dịch tiền/kho, upload file, tích hợp LLM/RAG, hoặc chuẩn bị lên staging/production:
-1. **Kích hoạt skill `security-hunt`** ở chế độ **`Pha 7 — Full Authorized Hunt`**:
-   - Khóa cứng mục tiêu In-Scope bằng `~/.agents/vendor/Claude-BugHunter/engine/scope.py` (chỉ được bắn vào `http://localhost:<PORT>` hoặc URL staging thuộc sở hữu dự án).
-   - Nạp **chọn lọc 1–3 skill** phù hợp bề mặt thật trong `~/.agents/vendor/Claude-BugHunter/skills/` (VD: `hunt-idor`, `hunt-business-logic`, `hunt-race-condition`, `hunt-file-upload`, `hunt-jwt-crypto`, `hunt-llm-ai`, hoặc skill theo framework như `hunt-nodejs`/`hunt-nextjs`/`hunt-springboot`/`hunt-aspnet`/`hunt-laravel`).
-2. **Lọc báo động giả bắt buộc:** Mọi phát hiện phải vượt qua **7-Question Validation Gate** (`triage-validation/SKILL.md`) với PoC tái hiện thật.
-3. **Đổ kết quả vào UAT & Vá gốc:** Mọi lỗ hổng đã xác thực được ghi thẳng vào `docs/UAT_BUG_LOG.md` (gắn mức `P0/P1`), chuyển sang sửa bằng `/dev-core fast-fix` (kèm regression test + video bằng chứng) rồi verify lại sạch 0 lỗi Critical/High.
+1. **Nếu môi trường có skill `security-hunt` → kích hoạt chế độ `Full Authorized Hunt`:**
+   - Khóa cứng mục tiêu In-Scope (`http://localhost:<PORT>` hoặc URL staging thuộc sở hữu dự án) theo quy trình Scope Lock của `security-hunt` và nạp chọn lọc 1–3 bề mặt phù hợp (`IDOR`, `Business Logic`, `Race Condition`, `File Upload`, `JWT`, `LLM/AI` hoặc theo framework).
+   - **Nếu chạy độc lập (không có `security-hunt`):** Tự chạy kiểm thử PoC có mục tiêu theo 8 điểm chốt chặn OWASP ở mục 4.1 bằng `curl`/Playwright với tối thiểu 2 tài khoản A/B + 1 tài khoản khóa + 1 role thấp.
+2. **Lọc báo động giả bắt buộc:** Mọi phát hiện báo cáo phải có PoC tái hiện deterministic (nếu dùng `security-hunt`, qua **7-Question Validation Gate**), không ghi lỗi lý thuyết suông và làm sạch token/PII khỏi bằng chứng.
+3. **Đổ kết quả vào UAT & Vá gốc:** Mọi lỗ hổng đã xác thực ghi thẳng vào `docs/UAT_BUG_LOG.md` (gắn mức `P0/P1`), vá tận gốc kèm regression test + video bằng chứng *(Soft Hook `/dev-core fast-fix` nếu có, hoặc tự debug 4 bước)* rồi verify lại sạch 0 lỗi Critical/High.
 
 ---
 
@@ -213,5 +213,5 @@ Khi dự án có Auth đa vai trò, giao dịch tiền/kho, upload file, tích h
 ## 6. Đầu ra & Báo cáo cuối lượt
 
 - Chạy lệnh test thực tế trên terminal và báo cáo **Pass / Fail trung thực 100%** (tuyệt đối không skip/comment out test để báo xanh).
-- Nếu có test Fail → phân tích Root Cause, chuyển sang sửa bằng `/dev-core fast-fix`, rồi chạy lại toàn bộ suite liên quan đến khi xanh.
-- Chốt tóm tắt gọn: tổng số test Pass/Fail theo từng tầng (E2E / Integration-Boundary / Security Audit), trạng thái UAT Exit Gate, và 1–2 dòng theo `ponytail.md` nêu phần chưa kiểm thử / rủi ro còn lại.
+- Nếu có test Fail → phân tích Root Cause, vá gốc *(Soft Hook `/dev-core fast-fix` nếu có, hoặc tự debug 4 bước)*, rồi chạy lại toàn bộ suite liên quan đến khi xanh.
+- Chốt tóm tắt gọn: tổng số test Pass/Fail theo từng tầng (E2E / Integration-Boundary / Security Audit), trạng thái UAT Exit Gate, và chốt 1–2 dòng cuối nêu rõ phần chưa kiểm thử / rủi ro còn lại.

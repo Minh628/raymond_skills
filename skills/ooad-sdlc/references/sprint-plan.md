@@ -8,7 +8,7 @@
    - **Chế độ thực thi:** **Team Mode** (≥ 2 người → xuất `docs/plans/Plan_WeekN.md` + `PhanCong_WeekN.md` đủ 8 Khối) hay **Solo Mode** (`/ooad-sdlc sprint-plan solo` → nhảy thẳng xuống mục **`## CHẾ ĐỘ SOLO MODE`** xuất `docs/plans/Solo_Plan_SprintN.md`)?
    - **Đội ngũ & Quỹ thời gian:** Danh sách thành viên thật (tên + thế mạnh: Core/DB, FE, QA/E2E, hay mới học), số ngày/giờ rảnh thực tế của Sprint, ai giữ vai trò **Migration Owner**.
    - **Phạm vi mục tiêu tuần này:** Các phân hệ `PHk` / Use Case nào ưu tiên làm trước (song song BE + FE hay tập trung Core trước)?
-   - **Quy chuẩn Test & Security trong Sprint:** Xác nhận stack test thực tế (Unit/Int + Playwright hoặc Chrome DevTools MCP) và yêu cầu bắt buộc viết test + video bằng chứng (`/dev-core test-code`) ngay trong từng task để Pha 7 tổng hợp.
+   - **Quy chuẩn Test & Security trong Sprint:** Xác nhận stack test thực tế (Unit/Int + Playwright hoặc Chrome DevTools MCP) và yêu cầu bắt buộc viết test + video bằng chứng *(Soft Hook `/dev-core test-code` nếu có, hoặc tự chạy Unit/Int + Video UI)* ngay trong từng task để Pha 7 tổng hợp.
    - **Decision Lock:** Tóm tắt `Chế độ | Nhân sự/Quỹ giờ | Phạm vi PH/UC | Quy tắc Test & Video` → **DỪNG chờ người dùng xác nhận (`Accept`)** rồi mới sinh toàn bộ Plan dài.
 2. **Đọc đủ nguồn chân lý trong repo:** `docs/DAC_TA_NGHIEP_VU.md`, `docs/diagrams/usecases/DAC_TA_USE_CASES.md`, `docs/diagrams/erd/ERD.mmd`, `docs/diagrams/rdm/RDM.mmd` *(+ `docs/diagrams/erd/GIAI_THICH_ENTITIES.md`)*, `docs/diagrams/erd/StateMachines.mmd`, `docs/API_CONTRACT.md` (+ `docs/openapi.yaml`), `docs/diagrams/ui-spec/UI_SPEC.md` (hoặc `CLI_UX_SPEC.md`), `prototype/PROTOTYPE_NOTES.md` *(nếu đã dựng Pha 3d)*, `docs/ADRs.md`, và `Plan_Week<N-1>.md` (nếu có).
    - **Bắt buộc gắn 2 thẻ trên MỖI task `W#-Tn` / `S#-xx`:**
@@ -144,9 +144,9 @@ Bắt buộc có bảng tóm tắt chuẩn hóa đủ 14 hàng (tự đổi thu�
   - Liệt kê rõ đường dẫn file test bắt buộc phải viết cùng code trong task này:
     - Unit / Integration BE: `backend/.../<slug>.test.<ext>`
     - Component / E2E UI (nếu có FE): `frontend/.../<slug>.test.<ext>` và/hoặc `tests/playwright/frontend/phan_he_XX/<slug>.spec.ts`
-  - **Bắt buộc chạy `/dev-core test-code`** khi code xong (xuất Smart Video Evidence vào `tests/evidence/videos/feature/` nếu có UI, hoặc report log vào `tests/evidence/reports/` nếu thuần BE/CLI).
+  - **Chạy kiểm chứng bắt buộc** khi code xong *(Soft Hook `/dev-core test-code` nếu có, hoặc tự chạy Build + Unit/Int + Browser)*: xuất Video Evidence vào `tests/evidence/videos/feature/` cho màn mới/luồng tương tác UI, hoặc report log vào `tests/evidence/reports/` nếu thuần BE/CLI.
 - **Nhánh Git & Commit mẫu:** `feature/w#-t#-ten-ngan` | `feat(<scope>): ...`
-- **Điều kiện Đóng Task:** Bàn giao đủ file mục `X.A` **+ file test mục `X.G`**, contract được bên dùng xác nhận, chạy `/dev-core test-code` xanh và ghi rõ kết quả **`Pass / Fail / Blocked` kèm link file test & video/report bằng chứng** (cấm đánh dấu xong chỉ vì viết xong code nguồn mà chưa có test).
+- **Điều kiện Đóng Task:** Bàn giao đủ file mục `X.A` **+ file test mục `X.G`**, contract được bên dùng xác nhận, chạy bộ kiểm chứng xanh và ghi rõ kết quả **`Pass / Fail / Blocked` kèm link file test & video/report bằng chứng** (cấm đánh dấu xong chỉ vì viết xong code nguồn mà chưa có test).
 
 ---
 
@@ -417,15 +417,15 @@ Mỗi Slice giữ đúng các phần kỹ thuật cốt lõi (bỏ phần bàn g
    - *BE:* Pseudocode 5 bước (Validate/Auth3 lớp → Khóa DB tăng dần + State Guard → Tính toán `MoneyHelper`/Snapshot → `UPDATE ... WHERE` + Audit/Outbox → Commit → Post-commit side effect).
    - *FE:* Query/Mutation hook + Schema validate + 4 trạng thái (`Loading/Empty/Error/Success`) + Disable chống double-click + `invalidateQueries`.
    - *Pitfalls:* 2–3 bẫy chết người đặc thù của đúng Slice này.
-5. **Bộ Test Khóa Slice (`S#-xx-A01..A0n`) & Video Bằng Chứng (`/dev-core test-code`):**
+5. **Bộ Test Khóa Slice (`S#-xx-A01..A0n`) & Video Bằng Chứng:**
    - Ít nhất 1 Happy path + 1 Boundary/409 + 1 Shift-Left Security test theo `[Sec: ...]` + 1 Race/Idempotency (nếu là luồng tiền/kho).
-   - **Bắt buộc chạy `/dev-core test-code` ngay cuối mỗi Slice** (xuất video Playwright/Chrome vào `tests/evidence/videos/feature/` nếu có UI, hoặc report log nếu thuần BE/CLI).
+   - **Chạy kiểm chứng bắt buộc ngay cuối mỗi Slice** *(Soft Hook `/dev-core test-code` nếu có, hoặc tự chạy Build + Unit/Int + Browser)*: xuất video Playwright/Chrome vào `tests/evidence/videos/feature/` cho màn mới/luồng tương tác UI, hoặc report log vào `tests/evidence/reports/` nếu thuần BE/CLI.
 6. **Branch & Atomic Commit mẫu:** `feat/<scope>-s#-xx` → `feat(<scope>): ...`
 
-### 5. Nhịp Làm Việc Cá Nhân & "Đồng đội Ảo" (`Build → test-code + Video → Review → CI Sharding`)
-1. **Nhịp 4 bước cho mỗi Slice:** `Code xong BE+FE → Chạy /dev-core test-code (viết test + xuất Video/Report) → Chạy ponytail-review tự soi diff → Commit sạch & gạch [x]`.
+### 5. Nhịp Làm Việc Cá Nhân & "Đồng đội Ảo" (`Build → Verify + Video → Self-Review → CI Sharding`)
+1. **Nhịp 4 bước cho mỗi Slice:** `Code xong BE+FE → Chạy kiểm chứng + xuất Video/Report (Soft Hook /dev-core test-code) → Self-Review Diff Pass (hoặc Soft Hook /ponytail-review nếu có) → Commit sạch & gạch [x]`.
 2. **Dùng công cụ làm "Đồng đội QA & Reviewer":**
-   - Review code: chạy `/ponytail-review` trước khi merge PR về `main` để bắt bug biên, code thừa và lỗ hổng bảo mật.
+   - Review code: chạy **Self-Review Diff Pass** *(hoặc Soft Hook `/ponytail-review` nếu môi trường có)* trước khi merge PR về `main` để bắt bug biên, code thừa và lỗ hổng bảo mật.
    - Kiểm thử diện rộng: đẩy PR lên GitHub để **CI Sharding (`e2e-api` + 5 shards `e2e-frontend` + `e2e-merge-report`)** chạy thay mình toàn bộ các phân hệ cũ (chống regression khi tự làm 1 mình).
 3. **Cut-list Cá nhân chống Burnout (3 tầng `P0 / P1 / P2`):** Nếu tới ngày cuối tuần mà quỹ giờ cạn, cắt thẳng `P2` sang Sprint sau hoặc cho vào `Parking Lot`, giữ 100% `P0` chạy ổn định + xanh test.
 
@@ -437,4 +437,4 @@ Mỗi Slice giữ đúng các phần kỹ thuật cốt lõi (bỏ phần bàn g
   - [ ] Khớp 1-1 với `RDM.mmd` (`ERD.mmd` / `GIAI_THICH_ENTITIES.md`), `StateMachines.mmd`, `API_CONTRACT.md` và `PH1..PHn`.
   - [ ] **Không có bất kỳ task nào bị cắt cụt `X.0 → X.G`** (đặc biệt các task cuối & `W#-T_Last`).
   - [ ] Đã có Ví dụ số chuẩn (Khối 5), Phá vòng phụ thuộc (Khối 6), Checkpoint 48h + Cut-list (Khối 7).
-- Dừng lại chờ người dùng duyệt (`Accept`), sau đó triển khai từng task bằng **`/dev-core feature-build`**.
+- Dừng lại chờ người dùng duyệt (`Accept`), sau đó triển khai từng task *(Soft Hook `/dev-core feature-build` nếu có, hoặc tự code theo Vertical Slice + Pure Core/Shell ≤ 250–300 dòng/file)*.
