@@ -39,7 +39,7 @@ Thực hiện tuần tự đúng **4 bước Nghi thức Nhận Ca** dưới đ�
 ### Bước 3 — Nạp Điểm vào theo Intent (`L1.5 Scoped Context` — Zero Cross-Pollination)
 - Nếu người dùng **chỉ gõ `load <TenDuAn>`** (chưa giao việc ngay): **DỪNG ở L1 + Shift Check**, chưa mở tệp trong repo — nhưng **phải hiển thị sẵn** danh sách `Ca sau PHẢI đọc trước (L1.5)` trong `Shift Brief` để người dùng thấy AI đã biết chính xác cần đọc gì.
 - Nếu người dùng **giao ngay tác vụ cụ thể** (hoặc nói *"làm tiếp đi"*):
-  1. **Ưu tiên số 1:** Mở đúng các tệp + mục/từ khóa `rg`/tên hàm trong **`Ca sau PHẢI đọc trước (L1.5)`** (`<= 150 dòng/tệp`, KHÔNG đọc nguyên tệp dài).
+  1. **Ưu tiên số 1:** Mở đúng các tệp + mục/từ khóa `rg`/tên hàm trong **`Ca sau PHẢI đọc trước (L1.5)`** (`<= 150 dòng/tệp`, KHÔNG đọc nguyên tệp dài). Nếu tác vụ mới nằm ngoài danh sách `L1.5` và repo có `graphify-out/` (hoặc `>= 15` file code), chạy `graphify query "<tác vụ>" --budget 1500` trước khi mở file.
   2. **Dự phòng theo `track`** (chỉ khi danh sách `L1.5` trống hoặc người dùng chuyển sang tác vụ khác):
      - **`track: ooad-sdlc`:** Pha Thiết kế đọc tệp tổng hợp thượng nguồn liên quan + `rg` lát cắt `<= 150 dòng` trong `DAC_TA_USE_CASES.md`, `RDM.mmd`, `CLASS_SPEC.md`; Pha Plan/Code đọc đúng lát cắt gắn `[Refs: UC | SCR | RDM | Seq]` kết hợp `graphify-first.md`.
      - **`track: quick-ship`:** Đọc `docs/MINI_SPEC.md` (`<= 50 dòng`).
@@ -89,7 +89,7 @@ Dùng vào cuối phiên làm việc **hoặc khi context đạt ~30–40% / tr�
 ### Bước 4 — Đồng bộ `INDEX.md`, Báo cáo Bàn giao & Hỏi Push Git
 - **Tài liệu sâu (nếu có):** Lưu vào `Brainstorm/`, `Infrastructure/`, `Report/` và nối 1 `[[wikilink]]` trong `STATE.md`.
 - **`INDEX.md`:** Chỉ sửa khi thêm dự án mới hoặc đổi pha/trạng thái lớn.
-- **Graphify:** KHÔNG tự chạy `graphify update` trong `Raymond_Brain` ở mọi phiên; chỉ chạy khi người dùng yêu cầu hoặc cấu trúc Vault đổi lớn.
+- **Graphify:** **KHÔNG** dựng hay chạy `graphify` trong Vault `Raymond_Brain`. Với repo dự án có `graphify-out/`, Global Git Hook (`~/.git-hooks`) tự rebuild AST nền khi commit; chỉ chạy `graphify update .` thủ công nếu có đổi cấu trúc/chữ ký mà giữ lại chưa commit.
 - **Báo cáo chốt ca (3–5 dòng) & Hỏi Push Git:** In tóm tắt ngắn cho người dùng thấy ngay **(a)** đã ghi nhận làm xong gì & trạng thái `Verified`, **(b)** ca sau sẽ tự đọc tệp/mục nào (`L1.5`), rồi hỏi 1 câu ngắn có muốn commit/push Git không (repo dự án và/hoặc Vault `Raymond_Brain`); chỉ thực hiện khi đồng ý.
 
 ---
