@@ -1,70 +1,32 @@
 # KIỂM THỬ MÃ NGUỒN, TRÌNH DUYỆT & VIDEO BẰNG CHỨNG (`test-code`)
 
-> **Mục tiêu:** Kiểm chứng thực tế theo 3 tầng (**Pure Core Unit → Integration/Security Smoke → Browser E2E + Video Evidence bắt buộc cho UI**), 100% Polyglot, chạy độc lập bằng `/dev-core test-code` hoặc nối tiếp từ `feature-build`, `fast-fix`, `refactor`.
+> Kiểm chứng thực tế 3 tầng (**Pure Core Unit → Integration/Security Smoke → Browser E2E + Video UI**). **Bắt buộc chạy ở bước cuối của `feature-build`, `fast-fix` và `refactor`** *(trừ sửa copy/CSS tĩnh nhỏ chỉ cần Build + 0 lỗi Console)*. **Cấm:** `test.skip`, nới lỏng assert, `waitForTimeout(3000)` đoán mò, hay báo "xong" không chạy thật.
 
----
+## 1. Ma Trận Loại Thay Đổi & Công Cụ
 
-## 0. Nguyên Tắc Không Gian Lận
-
-- **Bắt buộc chạy ở cuối** `feature-build`, `fast-fix`, `refactor` — tuyệt đối không báo "xong" dựa trên suy đoán.
-- **Cấm gian lận test:** Không dùng `test.skip`, không nới lỏng assertion để ép xanh, không dùng `waitForTimeout(3000)` đoán mò thời gian API.
-- Luôn báo cáo trung thực `Pass / Fail / Blocked` kèm đường dẫn thật của file test và video/report vừa sinh.
-
----
-
-## 1. Phân Loại Đối Tượng & Chọn Đúng Công Cụ
-
-| Loại thay đổi | Tầng test bắt buộc | Công cụ Browser & Video | Bằng chứng chuẩn |
+| Loại | Tầng test bắt buộc | Browser & Video | Bằng chứng (`tests/evidence/`) |
 |---|---|---|---|
-| **UI / Fullstack Web** | **Pure Core Unit** + API/Int + **Browser E2E + Video** *(bắt buộc cho màn mới/luồng tương tác/bug hành vi; miễn sửa copy/CSS tĩnh nhỏ)* | **Ưu tiên Playwright** (`recordVideo` + `trace`); dùng **Chrome DevTools MCP** (`screencast_start`/`stop`) khi debug live hoặc repo không cài Playwright | File test + **Video thật `.webm`/`.mp4`** tại `tests/evidence/videos/<feature\|fix\|refactor>/` |
-| **Thuần Backend API** | **Pure Core Unit** + Integration/API (happy + `400/401/403/404/409` + concurrency/idempotency) | Không bắt buộc trình duyệt | File test + **Log/HTML Report** tại `tests/evidence/reports/` |
-| **CLI / Thuật toán / AI Pipeline** | **Pure Core Unit** + Golden Fixtures / Record-Replay + Guardrails/Look-Ahead Test | Không dùng trình duyệt | File test + JSON/Log diff report tại `tests/evidence/reports/` |
-| **Mobile (Flutter / RN)** | Unit/Widget + Integration (`Maestro` / `flutter test`) | `Maestro` / screenrecord khi có yêu cầu | File test + video/screenshot tại `tests/evidence/` |
+| **UI / Fullstack Web** | Pure Core Unit + API/Int + **Browser E2E + Video** *(bắt buộc cho màn mới/tương tác/bug hành vi; miễn sửa copy/CSS tĩnh nhỏ)* | Ưu tiên **Playwright** (`recordVideo` + `trace`, semantic locators); dùng **Chrome DevTools MCP** (`screencast_start`/`stop`) khi debug live hoặc không có Playwright | `videos/<feature\|fix\|refactor>/<YYYYMMDD>_<slug>.<webm\|mp4>` |
+| **Thuần BE API** | Pure Core Unit + Int/API (happy + `400/401/403/404/409` + concurrency/idempotency) | N/A | `reports/<YYYYMMDD>_<slug>.<log\|html\|json>` |
+| **CLI / AI Pipeline** | Pure Core Unit + Golden/Record-Replay + Guardrails/Look-Ahead | N/A | `reports/<YYYYMMDD>_<slug>.json` |
+| **Mobile (Flutter/RN)** | Unit/Widget + Integration (`Maestro`/`flutter test`) | `Maestro`/screenrecord khi cần | `tests/evidence/` |
 
-> **Phân vai Playwright vs Chrome DevTools MCP:** Playwright dùng cho file E2E tái chạy trên CI (Semantic Locators: `getByRole`, `getByLabel`, `getByText`, `getByTestId`); Chrome DevTools MCP dùng soi live Console/Network/Layout hoặc quay nhanh khi repo không cài Playwright.
+*(Đưa `tests/evidence/videos/` vào `.gitignore`; đặt Unit test ngay trong slice/`tests/<module>/`, Playwright tại `tests/playwright/<slice>/<slug>.spec.ts` — tôn trọng cấu trúc sẵn có của repo như `tests/playwright/frontend/phan_he_XX/` nếu đã tồn tại.)*
 
----
+## 2. Ca Kiểm Tra 3 Tầng
 
-## 2. Quy Chuẩn Lưu File Test & Bằng Chứng
+1. **Pure Core Unit (0 mock I/O):** Khóa Invariants, State Transitions (hợp lệ & cấm), tiền (`Decimal`), `UTC`, parser, biên (rỗng/null/âm/vượt trần).
+2. **Integration, API & Security Smoke Check:**
+   - Happy + Error (`400/404/409`) + `Idempotency-Key` gửi lặp không nhân đôi.
+   - *Security Smoke* (khi chạm Auth/User/Tiền/Upload/Webhook/LLM): **IDOR** (User A gọi data User B → `403/404`), **BFLA** (role thấp gọi Admin → `403`), **Mass Assignment** (chặn `role/status/price/ownerId`), chống SQLi/XSS (`innerHTML`), chặn file giả đuôi, chặn tài khoản khóa. *(Bề mặt phức tạp OAuth/SSRF/GraphQL/Race/LLM → gọi thêm `security-hunt`).*
+3. **Browser E2E & Video (Phân Ngưỡng UI):**
+   - **Bắt buộc Video:** Màn mới, luồng tương tác mới, bug hành vi UI, refactor đụng state/DOM tương tác. **Miễn Video:** Sửa copy/CSS tĩnh nhỏ (Build + 0 lỗi Console + screenshot nếu cần).
+   - Kiểm đủ 4 trạng thái (`Loading`/chống double-click, `Empty`, `Error` 0 stacktrace, `Success`), F5 bền vững, Desktop `1440×900` + Mobile `375px`, **0 lỗi Console đỏ / Network 5xx**.
+   - **Playwright:** `npx playwright test <spec> --trace=on` (`recordVideo` `1440×900`, `slowMo: 250` local), dùng **4 Semantic Locators chuẩn** (`getByRole`, `getByLabel`, `getByText`, `getByTestId`; cấm CSS selector mong manh như `.box > div:nth-child(3)`) → lưu về `tests/evidence/videos/<loai>/`.
+   - **Chrome DevTools MCP:** `1440×900` → `screencast_start` → Happy + Error + F5 → `list_console_messages` & `list_network_requests` → `screencast_stop` (xác nhận > 0 byte).
 
-- **Unit / Integration:** Đặt ngay trong slice/module hoặc `tests/<module>/` (VD `*.test.ts`, `test_*.py`, `*_test.go`, `*Tests.cs`).
-- **E2E Playwright:** Đặt theo phân hệ tại `tests/playwright/<slice>/<slug>.spec.ts` (hoặc giữ đúng cấu trúc sẵn có của repo như `tests/playwright/frontend/phan_he_XX_<ten>/`).
-- **Thư mục bằng chứng (`tests/evidence/` — đưa `tests/evidence/videos/` vào `.gitignore` trừ file chỉ mục):**
-  ```text
-  tests/evidence/
-  ├── videos/{feature,fix,refactor}/<YYYYMMDD>_<slug>.<webm|mp4>
-  └── reports/<YYYYMMDD>_<slug>.<log|html|json>
-  ```
-
----
-
-## 3. Ma Trận Ca Kiểm Tra Bắt Buộc
-
-1. **Tầng 1 — Pure Core Unit Tests (Chạy trước tiên, 0 mock I/O):**
-   - Khóa toàn bộ **Invariants**, **State Transitions** (hợp lệ & cấm), công thức tiền (`Decimal`), múi giờ (`UTC`), parser và edge cases biên (rỗng, null, vượt trần, âm).
-2. **Tầng 2 — Integration, API & Shift-Left Security Smoke Check:**
-   - **Happy Path & Error Path:** `200/201`, `400` (input sai), `404`, `409` (chuyển trạng thái cấm), `Idempotency-Key` gửi lặp không nhân đôi.
-   - **Security Smoke Check** *(khi chạm Auth/RBAC, dữ liệu theo User, Tiền/Kho, Upload, Webhook, LLM)*:
-     - *IDOR/BOLA:* User A gọi tài nguyên User B → `403`/`404`.
-     - *BFLA:* Role thấp gọi endpoint Admin/Staff → `403`.
-     - *Mass Assignment:* Gửi field cấm (`role`, `status`, `price`, `ownerId`) → bị chặn/bỏ qua.
-     - *Injection / Upload / Account Locked:* Không nối chuỗi SQL/XSS (`innerHTML`), chặn file giả đuôi, chặn tài khoản khóa.
-     - *(Soft Hook: bề mặt bảo mật nâng cao như OAuth/SSRF/GraphQL/Race/LLM → gọi thêm skill `security-hunt` nếu có.)*
-3. **Tầng 3 — Browser E2E & Video Bằng Chứng (Phân Ngưỡng UI):**
-   - **Bắt buộc Video:** Màn hình mới, luồng tương tác mới, bug hành vi UI, hoặc refactor đụng state/DOM tương tác. **Miễn Video:** Sửa copywriting/chính tả hoặc CSS tĩnh nhỏ không đổi hành vi (chỉ cần Build + 0 lỗi Console + screenshot nếu cần).
-   - Xác minh đủ 4 trạng thái UI (`Loading` + chống double-click, `Empty`, `Error` 0 stacktrace, `Success`), F5 bền vững (nếu có persistence), Responsive Desktop (`1440×900`) & Mobile (`375px`), **0 lỗi Console đỏ / Network 5xx**.
-   - **Quay bằng Playwright:** Chạy `npx playwright test <spec> --trace=on` với `recordVideo` (`1440×900`, `slowMo: 250` khi local), copy video vào `tests/evidence/videos/<loai>/<YYYYMMDD>_<slug>.webm`.
-   - **Hoặc quay bằng Chrome DevTools MCP:** Mở trang `1440×900` → `screencast_start` → thực hiện Happy Path + Error Path + F5 → kiểm `list_console_messages` & `list_network_requests` → `screencast_stop` và xác nhận file > 0 byte.
-
----
-
-## 4. Báo Cáo Kết Thúc `test-code` (Gọn 6 Dòng)
-
-```markdown
-- **Phạm vi kiểm thử:** <Task/Fix/Refactor + Loại: UI-Fullstack / BE-API / CLI>
-- **File test đã thêm/chạy:** <danh sách link file test>
-- **Kết quả chạy thật:** <Core Unit: X/X | Int/API: Y/Y | E2E/Browser: Z/Z | Build/Lint: Pass>
-- **Shift-Left Security Check:** <IDOR/RBAC/Mass Assignment... hoặc N/A>
-- **Bằng chứng Video / Report:** <link file trong tests/evidence/...>
-- **Chưa kiểm tra / Rủi ro:** <1–2 dòng trung thực>
-```
+## 3. Báo Cáo Gọn (4 Dòng)
+- **Phạm vi:** `<Task/Fix/Refactor + Loại>` | **File test:** `<links>`
+- **Kết quả thật:** `<Core: X/X | Int: Y/Y | E2E: Z/Z | Build/Lint: Pass>`
+- **Security Smoke:** `<IDOR/RBAC/Mass Assignment hoặc N/A>` | **Bằng chứng:** `<link tests/evidence/...>`
+- **Chưa kiểm tra / Rủi ro:** `<1–2 dòng trung thực>`

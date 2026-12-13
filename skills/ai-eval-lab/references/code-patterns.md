@@ -1,90 +1,35 @@
-# MẪU CODE THỰC CHIẾN CHO AI, OCR & AUTO TRADE (`code-patterns`)
+# 6 MẪU CODE THỰC CHIẾN CHO AI, OCR & AUTO TRADE (`code-patterns`)
 
-> **Mục tiêu:** Cung cấp **6 mẫu kiến trúc code thực chiến** để hệ thống AI/Bot/OCR không bị rối như script thí nghiệm — dễ debug deterministic trong 0.1 giây, **test CI 0 tốn tiền API**, dễ thay model/prompt và giữ mọi file **≤ 250–300 dòng**.
+> Giữ hệ thống AI/Bot/OCR sạch như phần mềm sản xuất: debug deterministic < 10ms, **CI 0 tốn API**, mọi file `≤ 250–300 dòng`.
 
----
+## 1. Pure Deterministic Core (`src/core/`)
+- **Cấm trong `core/`:** HTTP/LLM/Sàn/DB/FS trực tiếp, `now()`/`random()` không seed, đọc `os.environ`/global mutable state.
+- **Injection:** Truyền `(input_obj, config, now_utc)` → trả `(Decision | OrderIntent | ExtractionResult)` bất biến để replay ca lỗi production local trong `< 10ms`.
 
-## 1. Pure Deterministic Core (Tách Lõi Logic Khỏi Mọi Side-Effect)
+## 2. Prompt-as-Versioned-Asset (`prompts/`)
+- Cấm hardcode prompt dài trong code. Lưu `prompts/<task>_v<N>.md` kèm header (`id`, `version`, `schema_version`, `recommended_temperature`).
+- Code gọi `load_prompt(task, version)` và gắn `prompt_version` vào output + telemetry. Thử nghiệm mới → tạo `v(N+1)` so sánh qua `eval-loop`, không ghi đè bản đang chạy tốt.
 
-Mọi file trong `src/core/` (hàm tính tín hiệu, bộ ghép dòng bảng OCR, bộ chấm điểm confidence, tính phí/PnL) **TUYỆT ĐỐI KHÔNG**:
-- Gọi HTTP/LLM/Sàn giao dịch/DB/File system trực tiếp.
-- Gọi `datetime.now()` / `Date.now()` / `random()` không có seed.
-- Đọc trực tiếp `os.environ` hay global mutable state.
+## 3. Record-Replay Fixture Adapter (`src/adapters/`)
+Mọi adapter ngoài cài 3 mode qua `ADAPTER_MODE`:
+1. **`live`:** Gọi API thật (`connect/read timeout` + `Idempotency-Key`).
+2. **`record`:** Gọi thật 1 lần, lưu `datasets/fixtures/<sha256(request)>.json` (đã lọc key & PII).
+3. **`replay` (Mặc định Unit Test/CI):** Đọc từ fixture — 0 tốn tiền, 0 mạng, 0 flaky.
 
-**Cách làm chuẩn (Injection):** Truyền `(input_domain_object, config, now_utc)` vào hàm thuần túy → trả về `(Decision | OrderIntent | ExtractionResult)` bất biến.
-→ *Lợi ích:* Re-run chính xác 1 ca lỗi ngoài production ngay trên máy local trong **< 10ms** không cần mạng hay sàn test.
+## 4. Structured Output + Bounded Repair Loop
+1. Bật Structured Outputs / JSON Schema của provider nếu có.
+2. Parse bằng validator cứng + **Cross-Check nghiệp vụ** trong `src/guardrails/` (VD `sum(items) + tax == grand_total` bằng `Decimal`).
+3. Lỗi schema → **Repair Loop tối đa 1–2 lần** kèm đúng lỗi validation (cấm retry vô hạn). Vẫn lỗi hoặc `confidence < min_confidence` → trả `NEEDS_HUMAN_REVIEW` giữ nguyên bản gốc.
 
----
+## 5. Telemetry 1 Dòng JSON / Run (`reports/telemetry.jsonl`)
+Mỗi run ghi 1 dòng JSONL (0 secret/PII): `run_id`, `ts_utc`, `doc_or_bar_id`, `model_id`, `prompt_version`, `input_tokens`, `output_tokens`, `cost_usd` (string Decimal), `latency_ms`, `status` → tự tính `Cost/file`, `P95`, `% NEEDS_HUMAN_REVIEW`.
 
-## 2. Prompt-as-Versioned-Asset (Cấm Hardcode Prompt Trong File Code)
+## 6. Mini-UI Review Queue & Kill-Switch (`ui/`, Tùy Chọn)
+- **OCR/LLM:** Ảnh/PDF bên trái + form highlight field `low_confidence` bên phải + Duyệt/Từ chối (nạp thêm vào `datasets/golden/`).
+- **Auto Trade:** Vị thế, PnL (`tabular-nums`), Audit Log, chế độ `DRY_RUN/PAPER/LIVE`, nút **`KILL_SWITCH`** nổi bật.
+- Gọi pipeline qua API mỏng; Soft Hook `quick-ship` (`ui-studio`) nếu có; nếu chạy độc lập, tự áp dụng tách CSS tokens/component ≤ 250 dòng, dữ liệu thật 0 Lorem Ipsum, 4 trạng thái UI & Video Evidence.
 
-Tuyệt đối **KHÔNG** nhét chuỗi system prompt 80–150 dòng trực tiếp trong `extractor.py` hay `agent.ts`:
-- Đặt mỗi prompt ở `prompts/<task>_v<N>.md` (hoặc `.yaml`) kèm header metadata:
-  ```yaml
-  id: invoice_extract
-  version: v1.2
-  schema_version: "2026-01"
-  recommended_temperature: 0
-  ```
-- Code chỉ gọi `load_prompt("invoice_extract", "v1.2")` và gắn `prompt_version` vào mọi bản ghi kết quả + log telemetry.
-- Khi muốn thử nghiệm prompt mới → tạo `v1.3`, chạy `eval-loop` so sánh `v1.2 vs v1.3`, **không sửa đè bản đang chạy tốt**.
-
----
-
-## 3. Record-Replay Fixture Adapter (Chạy Test & Debug 0 Tốn Tiền API)
-
-Mọi adapter gọi dịch vụ ngoài (`src/adapters/llm.*`, `ocr.*`, `exchange.*`) đều cài interface tối giản với 3 mode qua biến cấu hình `ADAPTER_MODE`:
-1. **`live`:** Gọi API thật (có `connect/read timeout` + `Idempotency-Key`).
-2. **`record`:** Gọi API thật 1 lần và tự lưu cặp `datasets/fixtures/<sha256(request)>.json` (đã xóa API key & PII).
-3. **`replay` (Mặc định trong Unit Test & CI):** Đọc thẳng từ `datasets/fixtures/<sha256>.json` — **0 tốn tiền token, 0 phụ thuộc mạng, 0 flaky, tốc độ 100x**.
-
----
-
-## 4. Structured Output + Bounded Repair Loop (Chống Ảo Giác & Treo Vòng Lặp)
-
-Khi nhận dữ liệu JSON/Struct từ LLM/VLM:
-1. Bật chế độ **Structured Outputs / JSON Schema** của provider nếu hỗ trợ.
-2. Parse bằng validator cứng (Pydantic / Zod / JSON Schema) + chạy **Cross-Check nghiệp vụ** trong `src/guardrails/` (VD: `sum(line_items) + tax == grand_total` bằng `Decimal`).
-3. Nếu lỗi cú pháp hoặc lệch schema → chỉ cho phép **Repair Loop tối đa 1–2 lần** (gửi kèm đúng thông báo lỗi validation cụ thể, **cấm retry vô hạn**).
-4. Vẫn thất bại hoặc `confidence < min_confidence` → trả trạng thái **`NEEDS_HUMAN_REVIEW`** kèm lý do lỗi rõ ràng, giữ nguyên bản gốc cho người kiểm duyệt.
-
----
-
-## 5. Cost, Token & Latency Telemetry (1 Dòng JSON / Run)
-
-Mọi lần chạy pipeline ghi đúng **1 dòng structured JSON log** (JSONL tại `reports/telemetry.jsonl` hoặc logger chuẩn, **0 chứa secret/PII**):
-```json
-{
-  "run_id": "req_01J...",
-  "ts_utc": "2026-12-11T10:00:00Z",
-  "doc_or_bar_id": "inv_042",
-  "model_id": "provider/model-name",
-  "prompt_version": "v1.2",
-  "input_tokens": 1240,
-  "output_tokens": 310,
-  "cost_usd": "0.0042",
-  "latency_ms": 1820,
-  "status": "AUTO_APPROVED"
-}
-```
-→ Giúp `eval-loop` tự tính ngay `Cost / file`, `Latency P95` và tỷ lệ `NEEDS_HUMAN_REVIEW` mà không phải cộng tay.
-
----
-
-## 6. Mini-UI Review Queue & Kill-Switch Monitor (Tùy Chọn Khi Cần Con Người Kiểm Soát)
-
-Khi hệ thống AI/Bot cần giao diện nhỏ (`1–3 màn hình`) để:
-- **OCR / LLM:** Con người duyệt & sửa nhanh các bản ghi `NEEDS_HUMAN_REVIEW` (xem ảnh/PDF bên trái + form kết quả highlight field `low_confidence` bên phải + nút Duyệt/Từ chối → tự bổ sung vào `datasets/golden/`).
-- **Auto Trade:** Xem vị thế hiện tại, đường cong PnL (`tabular-nums`), nhật ký lệnh từ Audit Log, trạng thái `DRY_RUN`/`PAPER`/`LIVE` và **nút `KILL_SWITCH` khẩn cấp** nổi bật.
-
-**Chuẩn dựng Mini-UI:**
-- Đặt gọn trong `ui/` giao tiếp với pipeline qua API mỏng (không nhét logic AI vào UI).
-- *(Soft Hook)* Áp dụng **Quick UI Studio 4 bước** (tách CSS `tokens.css`/component ≤ 250 dòng, dữ liệu mẫu thật, đủ 4 trạng thái `Loading`/`Empty`/`Error`/`Success`, Responsive, và **bắt buộc quay Video Evidence** cho luồng duyệt/Kill-Switch).
-
----
-
-## Self-Review Checklist Trước Khi Sang `eval-loop`
-- [ ] Không có file nào > 300 dòng; `src/core/` và `src/guardrails/` 0 import HTTP/DB/LLM client.
-- [ ] Prompt nằm ở `prompts/` có version; không hardcode chuỗi prompt dài trong code.
-- [ ] Adapter hỗ trợ `replay` từ `datasets/fixtures/` để toàn bộ unit test chạy xanh khi ngắt mạng.
-- [ ] Đã khóa unit test cho `Decimal`, `UTC`, `Idempotency-Key`, `Kill-Switch` và **Look-Ahead Bias** (nếu trading).
+## Self-Review Trước `eval-loop`
+- [ ] Mọi file ≤ 300 dòng; `core/` & `guardrails/` 0 import HTTP/DB/LLM.
+- [ ] Prompt tách version ở `prompts/`; adapter chạy `replay` xanh 100% khi ngắt mạng.
+- [ ] Có unit test cho `Decimal`, `UTC`, `Idempotency-Key`, `Kill-Switch` & **Look-Ahead Bias** (trading).
