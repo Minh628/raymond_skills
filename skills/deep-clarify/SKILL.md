@@ -15,7 +15,7 @@ description: "Phong van sau da vong (ask_question) + Web Search First (search_we
 | **`targeted`** | Thiết kế chi tiết, `quick-ship`, khóa Scope bảo mật | Khi chạm công nghệ/CVE/AI/giá | 1–N vòng đúng điểm mở | **Dừng chờ `Accept`** |
 | **`light`** | Feature lẻ, debug, refactor, tác vụ ngắn | Chỉ khi lỗi lạ/SDK mới | Chỉ khi thiếu quyết định biên | Chốt inline (5–8 dòng) |
 
-## 2. Quy Trình 4 Bước
+## 2. Quy Trình 5 Bước
 
 1. **Bước 0 — Đọc Ngữ Cảnh Sẵn Có:** Đọc nhanh `STATE.md`, `docs/`, `MINI_SPEC.md`, `PIPELINE_SPEC.md` hoặc lát cắt `rg` — **không hỏi lại thứ đã có sẵn**.
 2. **Bước 1 — `Web Search First`:** Bắt buộc `search_web` (ghi ngày + nguồn) trước khi tư vấn nếu chạm: (a) sản phẩm/UI/quy định thật của miền; (b) phiên bản LTS/free tier/deploy; (c) AI/LLM/VLM/OCR provider (Gemini, Claude, OpenAI, DeepSeek, Groq, Local open-weight Ollama/vLLM...), benchmark, giá token, ZDR; (d) OWASP/CVE đúng phiên bản stack.
@@ -27,4 +27,8 @@ description: "Phong van sau da vong (ask_question) + Web Search First (search_we
      - [ ] Rõ **Công nghệ / Dữ liệu / AI / Ngân sách** (0 tự áp đặt).
      - [ ] Rõ **Ngoại lệ, Bảo mật & Môi trường OS**.
      - [ ] **0 Giả định ngầm** cho bước sắp thực thi.
-4. **Bước 3 — `Decision Lock`:** In bảng chốt quyết định ngắn (+ `Out-of-Scope` + ngày/nguồn `search_web`). Chế độ `full`/`targeted` **BẮT BUỘC DỪNG chờ `Accept`**.
+4. **Bước 3 — Vòng Hỏi Mở (`"Bạn còn cần gì nữa không?"`):**
+   - Sau khi đủ 5 tiêu chí Exit Gate, **KHÔNG tự chốt ngay** *(trừ `"fast mode"` / `"tự quyết giúp tôi"`)*. Bắt buộc hỏi user: **"Bạn còn cần gì nữa không?"** (dùng `ask_question` với option `(Recommended) Không, bắt đầu chốt / thực thi` + để user nhập tự do ở `Other`).
+   - Nếu user hỏi thêm hoặc bổ sung yêu cầu (vd: *"liệu có phân quyền động không?"*, *"có kết nối OAuth 2.0 không?"*): Agent trả lời/phân tích/chốt dứt điểm phần đó (kèm `search_web` hoặc hỏi nhánh con nếu phát sinh điểm mờ), xong rồi **hỏi tiếp `"Bạn còn cần gì nữa không?"`**.
+   - Chỉ thoát vòng lặp sang Bước 4 khi user trả lời **"Không"**.
+5. **Bước 4 — `Decision Lock`:** In bảng chốt quyết định ngắn (+ `Out-of-Scope` + ngày/nguồn `search_web`). Chế độ `full`/`targeted` **BẮT BUỘC DỪNG chờ `Accept`**; `light` chốt inline rồi bắt đầu làm.
