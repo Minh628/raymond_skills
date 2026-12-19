@@ -12,7 +12,7 @@ Mỗi skill chạy **độc lập 100%** đa AI/IDE, phối hợp qua **Soft Hoo
 | Lệnh | Dùng khi |
 |---|---|
 | `/ooad-sdlc` | Đồ án lớn, ERP/CRM/LMS/Booking/TMĐT/Xếp lịch, SaaS đa vai trò (11 pha `0→100`) |
-| `/dev-core` | Code tính năng (`feature-build`), `test-code` + Video UI, `fast-fix`, `refactor`, `git-flow` |
+| `/dev-core` | Lập `plan` (repo có sẵn/bug-bash/không cần OOAD), `feature-build`, `test-code` + Video UI, `fast-fix`, `refactor`, `git-flow` |
 | `/quick-ship` | Web/tool/dashboard 1–5 màn (Ngày 1 MVP: Mini Blueprint + UI Studio 4 bước + Video UI) |
 | `/ai-eval-lab` | AI Auto Trade, bot, OCR/LLM Extraction, Data/ML Pipeline (`pipeline-spec`/`code-patterns`/`eval-loop`) |
 | `/security-hunt` | Threat Tagging, Smoke Check, Active Hunt, Pre-Launch Check, bug bounty/lab được cấp phép |

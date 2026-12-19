@@ -1,16 +1,17 @@
 ---
 name: dev-core
-description: "Ky luat code sach, test + video UI, debug 4 buoc, refactor an toan, git-flow (Polyglot). Dung cho feature-build, test-code, fast-fix, refactor, git-flow. Khong dung de lap dac ta nghiep vu lon (ooad-sdlc) hay thiet ke pipeline AI/eval (ai-eval-lab)."
+description: "Ky luat plan (repo co san/khong can OOAD), code sach, test + video UI, debug 4 buoc, refactor an toan, git-flow (Polyglot). Dung cho plan, feature-build, test-code, fast-fix, refactor, git-flow. Khong dung de lap dac ta nghiep vu lon 0-100 (ooad-sdlc) hay thiet ke pipeline AI/eval (ai-eval-lab)."
 ---
 
 # /dev-core — Code Kiến Trúc Sạch, Kiểm Thử & Kỹ Thuật Thực Chiến
 
 > **Progressive Disclosure:** Chỉ đọc **1 file `references/<subcommand>.md`** khớp tác vụ *(kết thúc `feature-build`/`fast-fix`/`refactor` bằng nạp `references/test-code.md`)*.
 
-## 1. 5 Subcommands
+## 1. 6 Subcommands
 
 | Lệnh | Reference | Đầu ra & Mục tiêu |
 |---|---|---|
+| `/dev-core plan` | `references/plan.md` | Plan trực tiếp từ code thật (Team/Solo, Bug-Bash/Brownfield, khung thích ứng, chống conflict Git) → bàn giao sang `fast-fix`/`feature-build`/`refactor` |
 | `/dev-core feature-build` | `references/feature-build.md` | Mini Code Blueprint → Vertical Slice → Self-Review → `test-code` + Video UI |
 | `/dev-core test-code` | `references/test-code.md` | Pure Core Unit + Integration + Security Smoke + Video Evidence theo ngưỡng UI |
 | `/dev-core fast-fix` | `references/fast-fix.md` | Debug 4 bước tìm Root Cause → diff tối thiểu → `test-code` + Video UI |
